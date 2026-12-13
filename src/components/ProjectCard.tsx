@@ -1,131 +1,161 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, ExternalLink, Lock } from 'lucide-react';
+import React from 'react';
+import { ExternalLink, Eye, CheckCircle2, Clock, Code2, Gamepad2, Globe } from 'lucide-react';
 import { Project } from '../data/projects';
+import { ProjectVisual } from './ProjectVisual';
 
 interface ProjectCardProps {
   project: Project;
+  onSelect: (project: Project) => void;
 }
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
-  const [imgError, setImgError] = useState(false);
+const statusConfig: Record<
+  Project['statusTone'],
+  { pill: string; dot: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  live: {
+    pill: 'bg-emerald-950/75 text-emerald-300 border-emerald-500/30',
+    dot: 'bg-emerald-400',
+    icon: CheckCircle2,
+  },
+  prototype: {
+    pill: 'bg-amber-950/75 text-[#C2A878] border-[#C2A878]/35',
+    dot: 'bg-[#C2A878]',
+    icon: Clock,
+  },
+  development: {
+    pill: 'bg-[#171224]/85 text-[#B4A2CC] border-[#9986B3]/35',
+    dot: 'bg-[#9986B3]',
+    icon: Code2,
+  },
+  experimental: {
+    pill: 'bg-slate-900/85 text-slate-300 border-slate-500/35',
+    dot: 'bg-slate-400',
+    icon: Gamepad2,
+  },
+  studio: {
+    pill: 'bg-[#19150c]/85 text-[#DFCA9E] border-[#C2A878]/35',
+    dot: 'bg-[#C2A878]',
+    icon: Globe,
+  },
+};
 
-  const cardContent = (
-    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#060608] border-b border-white/[0.05]">
-      {!imgError && project.image ? (
-        <img
-          src={project.image}
-          alt={`${project.name} website preview`}
-          loading="lazy"
-          onError={() => setImgError(true)}
-          className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-        />
-      ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0A0A0C] via-[#100f14] to-[#0A0A0C] p-6 text-center">
-          <span className="font-serif text-3xl font-medium text-[#9986B3]/60 mb-2">
-            {project.name.charAt(0)}
+export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
+  const isWide = project.featuredLayout === 'wide';
+  const badgeStyle = statusConfig[project.statusTone];
+  const StatusIcon = badgeStyle.icon;
+
+  return (
+    <article
+      className={`group relative flex flex-col bg-[#0A0A0C] border border-white/[0.08] hover:border-white/20 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/60 ${
+        isWide ? 'sm:col-span-2 lg:col-span-2 lg:grid lg:grid-cols-12' : ''
+      }`}
+    >
+      {/* Visual Preview Container (uncropped aspect-[16/10]) */}
+      <div
+        className={`relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.06] ${
+          isWide ? 'lg:col-span-6 lg:aspect-auto lg:h-full lg:min-h-[300px] lg:border-b-0 lg:border-r' : ''
+        }`}
+      >
+        <ProjectVisual project={project} />
+
+        {/* Project Number & Status Pill */}
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-sans tracking-wider uppercase font-medium backdrop-blur-md border min-w-0 ${badgeStyle.pill}`}
+          >
+            <StatusIcon className="w-3 h-3 shrink-0" />
+            <span className="truncate">{project.status}</span>
           </span>
-          <span className="font-sans text-[11px] uppercase tracking-[0.2em] text-[#9CA3AF]/60">
-            {project.category}
+
+          <span className="px-2 py-0.5 rounded-full bg-black/75 border border-white/10 font-mono text-[10px] text-[#9CA3AF] shrink-0">
+            {project.number}
           </span>
         </div>
-      )}
-
-      {/* Dark Vignette Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C] via-transparent to-black/20 opacity-40 group-hover:opacity-20 transition-opacity duration-300" />
-
-      {/* Live / Status Pill */}
-      <div className="absolute top-3 left-3 flex items-center gap-1.5">
-        <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-sans tracking-wider uppercase font-medium backdrop-blur-md border ${
-            project.isLive
-              ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/30'
-              : project.isPrivate
-              ? 'bg-indigo-950/70 text-[#B4A2CC] border-[#9986B3]/40'
-              : 'bg-amber-950/70 text-[#C2A878] border-[#C2A878]/30'
-          }`}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              project.isLive
-                ? 'bg-emerald-400 animate-pulse'
-                : project.isPrivate
-                ? 'bg-[#9986B3]'
-                : 'bg-[#C2A878]'
-            }`}
-          />
-          {project.tag || (project.isLive ? 'Live Site' : 'Preview')}
-        </span>
       </div>
 
-      {/* External Link or Lock Icon */}
-      <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#050506]/80 backdrop-blur-md border border-white/10 flex items-center justify-center text-[#FDFCFB] group-hover:border-[#9986B3] group-hover:text-[#9986B3] transition-colors duration-300">
-        {project.isPrivate ? (
-          <Lock className="w-3.5 h-3.5 text-[#9986B3]" />
-        ) : (
-          <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        )}
-      </div>
-    </div>
-  );
-
-  const cardBody = (
-    <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between">
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#9986B3] font-medium">
-            {project.category}
-          </span>
-          {project.statusNote && (
-            <span className="font-sans text-[10px] text-[#9CA3AF]/60 tracking-wider">
-              {project.statusNote}
+      {/* Card Body */}
+      <div
+        className={`p-5 sm:p-6 flex flex-col flex-1 justify-between ${
+          isWide ? 'lg:col-span-6 lg:p-7' : ''
+        }`}
+      >
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#9986B3] font-medium">
+              {project.category}
             </span>
+          </div>
+
+          <h3 className="font-serif text-xl sm:text-2xl text-[#FDFCFB] font-medium mb-2.5 leading-snug">
+            {project.name}
+          </h3>
+
+          <p className="font-sans text-xs sm:text-[13px] text-[#9CA3AF] leading-relaxed mb-4">
+            {project.description}
+          </p>
+
+          {/* Compact key highlights on wide flagship card */}
+          {isWide && (
+            <ul className="hidden sm:grid grid-cols-2 gap-x-4 gap-y-1.5 mb-4 text-[11px] text-white/75 font-sans">
+              {project.details.slice(0, 4).map((item) => (
+                <li key={item} className="flex items-center gap-1.5 truncate">
+                  <span className="w-1 h-1 rounded-full bg-[#C2A878] shrink-0" />
+                  <span className="truncate">{item.replace(/\.$/, '')}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* Tech Stack Chips */}
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {project.technologies.map((tech) => (
+              <span
+                key={tech}
+                className="px-2.5 py-0.5 rounded-md text-[10px] font-sans text-[#9CA3AF] bg-[#050506] border border-white/[0.07]"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+
+          {project.statusNote && (
+            <p className="font-sans text-[11px] text-[#9CA3AF]/70 italic mb-3">
+              {project.statusNote}
+            </p>
           )}
         </div>
 
-        <h3 className="font-serif text-xl sm:text-2xl text-[#FDFCFB] font-medium mb-2 group-hover:text-[#FDFCFB] transition-colors">
-          {project.name}
-        </h3>
+        {/* Footer Controls */}
+        <div className="pt-3.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {project.links.map((link) => (
+              <a
+                key={link.url}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-sans tracking-wider uppercase font-medium transition-all duration-200 ${
+                  link.variant === 'primary'
+                    ? 'bg-[#FDFCFB] text-[#050506] hover:bg-[#9986B3]'
+                    : 'border border-white/15 bg-white/[0.02] text-[#FDFCFB] hover:border-[#C2A878] hover:text-[#C2A878]'
+                }`}
+              >
+                <span>{link.label}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            ))}
+          </div>
 
-        <p className="font-sans text-xs text-[#9CA3AF] leading-relaxed line-clamp-2">
-          {project.description}
-        </p>
+          <button
+            type="button"
+            onClick={() => onSelect(project)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-sans tracking-wider uppercase text-[#C2A878] hover:text-[#FDFCFB] hover:bg-white/[0.04] transition-colors ml-auto"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Details</span>
+          </button>
+        </div>
       </div>
-
-      <div className="mt-5 pt-3 border-t border-white/[0.04] flex items-center justify-between text-[#C2A878] group-hover:text-[#FDFCFB] transition-colors">
-        <span className="font-sans text-[11px] tracking-[0.16em] uppercase">
-          {project.isPrivate
-            ? 'Private System (Showcase)'
-            : project.isLive
-            ? 'Visit Live Website'
-            : 'Open Preview'}
-        </span>
-        {project.isPrivate ? (
-          <Lock className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
-        ) : (
-          <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
-        )}
-      </div>
-    </div>
-  );
-
-  if (project.isPrivate) {
-    return (
-      <div className="group relative flex flex-col bg-[#0A0A0C] border border-white/[0.07] hover:border-white/20 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/60 cursor-default">
-        {cardContent}
-        {cardBody}
-      </div>
-    );
-  }
-
-  return (
-    <a
-      href={project.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group relative flex flex-col bg-[#0A0A0C] border border-white/[0.07] hover:border-white/20 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/60 focus-visible:ring-2 focus-visible:ring-[#9986B3]"
-    >
-      {cardContent}
-      {cardBody}
-    </a>
+    </article>
   );
 };

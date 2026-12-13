@@ -12,6 +12,7 @@ export default defineConfig({
           'gsap-vendor': ['gsap', '@gsap/react'],
           'email-vendor': ['@emailjs/browser'],
           'lucide-vendor': ['lucide-react'],
+          'three-vendor': ['three'],
         },
       },
     },

@@ -16,6 +16,7 @@ html {
   scroll-behavior: smooth;
   background-color: #050506;
   color: #fdfcfb;
+  overflow-x: clip;
 }
 
 body {
@@ -24,7 +25,7 @@ body {
   background-color: #050506;
   color: #fdfcfb;
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

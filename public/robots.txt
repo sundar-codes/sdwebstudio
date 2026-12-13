@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sdwebstudio.vercel.app/sitemap.xml
+Sitemap: https://sd-webstudio.vercel.app/sitemap.xml

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, ArrowUpRight, Compass } from 'lucide-react';
 import { Logo } from './Logo';
 
-const navItems = [
+const anchorItems = [
   { label: 'Services', href: '#services' },
   { label: 'Work', href: '#work' },
   { label: 'Process', href: '#process' },
@@ -12,6 +13,10 @@ const navItems = [
 export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isHome = location.pathname === '/';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -46,9 +51,21 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     setMobileMenuOpen(false);
+
+    if (!isHome) {
+      navigate('/');
+      setTimeout(() => {
+        if (href === '#top') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 120);
+      return;
+    }
 
     if (href === '#' || href === '#top') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -75,7 +92,7 @@ export const Navbar: React.FC = () => {
           {/* S/D Logo */}
           <a
             href="#top"
-            onClick={(e) => handleNavClick(e, '#top')}
+            onClick={(e) => handleAnchorClick(e, '#top')}
             className="group flex items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#9986B3] rounded-md"
             aria-label="SD Web Studio - Home"
           >
@@ -83,25 +100,40 @@ export const Navbar: React.FC = () => {
           </a>
 
           {/* Desktop Navigation Links */}
-          <div className="hidden md:flex items-center gap-8 font-sans text-[11px] tracking-[0.2em] uppercase text-[#9CA3AF]">
-            {navItems.map((item) => (
+          <div className="hidden md:flex items-center gap-7 font-sans text-[11px] tracking-[0.2em] uppercase text-[#9CA3AF]">
+            {anchorItems.map((item) => (
               <a
                 key={item.label}
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item.href)}
+                href={`/${item.href}`}
+                onClick={(e) => handleAnchorClick(e, item.href)}
                 className="hover:text-[#FDFCFB] transition-colors duration-200 py-1 relative group focus-visible:text-[#FDFCFB]"
               >
                 {item.label}
                 <span className="absolute bottom-0 left-0 w-0 h-[1.5px] bg-[#9986B3] transition-all duration-200 group-hover:w-full" />
               </a>
             ))}
+
+            <Link
+              to="/the-wheel"
+              className={`inline-flex items-center gap-1.5 py-1 relative group transition-colors duration-200 ${
+                location.pathname === '/the-wheel' ? 'text-[#C2A878]' : 'hover:text-[#C2A878]'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5 text-[#C2A878]/80" />
+              <span>The Wheel</span>
+              <span
+                className={`absolute bottom-0 left-0 h-[1.5px] bg-[#C2A878] transition-all duration-200 ${
+                  location.pathname === '/the-wheel' ? 'w-full' : 'w-0 group-hover:w-full'
+                }`}
+              />
+            </Link>
           </div>
 
           {/* Desktop CTA Button */}
           <div className="hidden md:flex items-center">
             <a
-              href="#contact"
-              onClick={(e) => handleNavClick(e, '#contact')}
+              href="/#contact"
+              onClick={(e) => handleAnchorClick(e, '#contact')}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#C2A878]/40 bg-[#C2A878]/10 text-[#C2A878] font-sans text-[11px] tracking-[0.16em] uppercase hover:bg-[#C2A878] hover:text-[#050506] transition-all duration-300 group"
             >
               <span>Start a Project</span>
@@ -134,27 +166,36 @@ export const Navbar: React.FC = () => {
           aria-label="Mobile Navigation"
           className="fixed inset-0 z-40 bg-[#050506]/95 backdrop-blur-2xl flex flex-col justify-between p-6 pt-24 md:hidden animate-in fade-in duration-200"
         >
-          <div className="flex flex-col gap-6 items-center text-center mt-6">
+          <div className="flex flex-col gap-5 items-center text-center mt-4">
             <div className="mb-2">
               <Logo size="lg" showText={false} />
             </div>
 
-            {navItems.map((item) => (
+            {anchorItems.map((item) => (
               <a
                 key={item.label}
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item.href)}
-                className="font-serif text-2xl text-[#FDFCFB] hover:text-[#9986B3] transition-colors py-2 tracking-wide"
+                href={`/${item.href}`}
+                onClick={(e) => handleAnchorClick(e, item.href)}
+                className="font-serif text-2xl text-[#FDFCFB] hover:text-[#9986B3] transition-colors py-1.5 tracking-wide"
               >
                 {item.label}
               </a>
             ))}
 
+            <Link
+              to="/the-wheel"
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex items-center gap-2 font-serif text-2xl text-[#C2A878] hover:text-[#FDFCFB] transition-colors py-1.5 tracking-wide"
+            >
+              <Compass className="w-5 h-5" />
+              <span>The Wheel</span>
+            </Link>
+
             <div className="w-12 h-px bg-white/10 my-2" />
 
             <a
-              href="#contact"
-              onClick={(e) => handleNavClick(e, '#contact')}
+              href="/#contact"
+              onClick={(e) => handleAnchorClick(e, '#contact')}
               className="w-full max-w-xs flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-[#C2A878] bg-[#C2A878] text-[#050506] font-sans text-xs tracking-[0.2em] uppercase font-semibold hover:bg-transparent hover:text-[#C2A878] transition-all"
             >
               <span>Start a Project</span>

@@ -1,47 +1,64 @@
 import React, { useState } from 'react';
-import { Layout, Globe, ShoppingBag, Code2, Check } from 'lucide-react';
+import { Layout, Smartphone, ShoppingBag, Building2, Layers, Wrench, Check } from 'lucide-react';
 
 const services = [
   {
-    id: 'landing-pages',
+    id: 'website-design-development',
     icon: Layout,
-    title: 'Landing Pages',
-    desc: 'Focused websites for campaigns, products and businesses.',
-    accent: 'lavender',
-    highlights: ['Single Page Conversion', 'High Performance', 'A/B Test Ready'],
-    badge: 'High Impact',
+    title: 'Website Design & Development',
+    desc: 'Custom websites engineered from scratch with clean structure, clear visual hierarchy, and reliable loading performance.',
+    accent: 'lavender' as const,
+    highlights: ['Custom Layout', 'Clean Semantics', 'Fast First Paint'],
+    badge: 'Core',
+  },
+  {
+    id: 'responsive-web-applications',
+    icon: Smartphone,
+    title: 'Responsive Web Applications',
+    desc: 'Interactive React and TypeScript applications built to operate smoothly across mobile screens, tablets, and desktops.',
+    accent: 'gold' as const,
+    highlights: ['Mobile-First UI', 'Interactive Flows', 'PWA Ready'],
+    badge: 'Apps',
+  },
+  {
+    id: 'ecommerce-online-ordering',
+    icon: ShoppingBag,
+    title: 'E-commerce & Online Ordering',
+    desc: 'Practical ordering interfaces with product categories, weight or variant options, cart state, and streamlined checkout flows.',
+    accent: 'lavender' as const,
+    highlights: ['Product Catalogues', 'Variant & Weight Selection', 'Order Workflows'],
+    badge: 'Commerce',
   },
   {
     id: 'business-websites',
-    icon: Globe,
+    icon: Building2,
     title: 'Business Websites',
-    desc: 'Professional multi-section websites for businesses and local brands.',
-    accent: 'gold',
-    highlights: ['Multi-Section Architecture', 'SEO & Local Search', 'Responsive Design'],
-    badge: 'Popular',
+    desc: 'Focused digital storefronts for local brands and service providers, highlighting offerings, hours, directions, and enquiries.',
+    accent: 'gold' as const,
+    highlights: ['Clear Positioning', 'Local Discovery', 'Direct Enquiries'],
+    badge: 'Businesses',
   },
   {
-    id: 'online-catalogs',
-    icon: ShoppingBag,
-    title: 'Online Catalogs',
-    desc: 'Product browsing, category organisation and customer enquiries.',
-    accent: 'lavender',
-    highlights: ['Category Filtering', 'WhatsApp Order Flow', 'Fast Image Gallery'],
-    badge: 'E-Commerce',
+    id: 'ui-ux-implementation',
+    icon: Layers,
+    title: 'UI/UX Implementation',
+    desc: 'Turning ideas and interface systems into accessible, well-proportioned layouts with intentional typography and controlled motion.',
+    accent: 'lavender' as const,
+    highlights: ['Design Systems', 'Accessible Controls', 'Motion Precision'],
+    badge: 'Interface',
   },
   {
-    id: 'custom-web-apps',
-    icon: Code2,
-    title: 'Custom Web Applications',
-    desc: 'Custom web experiences and business-specific functionality.',
-    accent: 'gold',
-    highlights: ['Interactive Workflows', 'Dashboard & POS Utilities', 'API Integrations'],
-    badge: 'Tailored',
+    id: 'website-maintenance-improvements',
+    icon: Wrench,
+    title: 'Website Maintenance & Improvements',
+    desc: 'Ongoing refinements, layout adjustments, responsive fixes, and incremental feature updates for existing web projects.',
+    accent: 'gold' as const,
+    highlights: ['Layout Fixes', 'Speed Tuning', 'Feature Updates'],
+    badge: 'Support',
   },
 ];
 
 export const Services: React.FC = () => {
-  // Mobile active tab index (defaults to first service)
   const [activeTab, setActiveTab] = useState(0);
 
   const activeService = services[activeTab];
@@ -52,20 +69,20 @@ export const Services: React.FC = () => {
     <section id="services" className="py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.05] relative">
       <div className="max-w-6xl mx-auto">
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-8 sm:mb-14">
+        <div className="flex flex-col items-center text-center mb-10 sm:mb-14">
           <p className="font-sans text-[10px] tracking-[0.28em] uppercase text-[#C2A878] mb-2 font-medium">
-            Core Capabilities
+            Services
           </p>
-          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl text-[#FDFCFB]">
-            Thoughtfully crafted <span className="text-[#9986B3] italic font-normal">solutions.</span>
+          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#FDFCFB]">
+            What we <span className="text-[#9986B3] italic font-normal">build.</span>
           </h2>
-          <p className="font-sans text-xs sm:text-sm text-[#9CA3AF] max-w-md mt-2.5 leading-relaxed">
-            Every build is tailored from scratch. High speed, zero templates, and designed to convert.
+          <p className="font-sans text-xs sm:text-sm text-[#9CA3AF] max-w-lg mt-2.5 leading-relaxed">
+            Focused web design, application development, and continuous refinement tailored to practical business needs.
           </p>
         </div>
 
-        {/* ── DESKTOP VIEW: CLEAN 4-COLUMN CARDS GRID (Cool & spacious) ── */}
-        <div className="hidden md:grid md:grid-cols-4 gap-4 sm:gap-5">
+        {/* ── DESKTOP VIEW: CLEAN 3x2 GRID ── */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           {services.map((item, idx) => {
             const Icon = item.icon;
             const isGold = item.accent === 'gold';
@@ -111,7 +128,7 @@ export const Services: React.FC = () => {
                   {item.highlights.map((h) => (
                     <span
                       key={h}
-                      className="inline-block px-2 py-0.5 rounded text-[9px] font-sans text-[#9CA3AF]/70 bg-white/[0.03]"
+                      className="inline-block px-2 py-0.5 rounded text-[9px] font-sans text-[#9CA3AF]/75 bg-white/[0.03]"
                     >
                       {h}
                     </span>
@@ -122,9 +139,8 @@ export const Services: React.FC = () => {
           })}
         </div>
 
-        {/* ── MOBILE VIEW: ULTRA-COMPACT TABBED SHOWCASE (Zero excessive scroll!) ── */}
+        {/* ── MOBILE VIEW: COMPACT INTERACTIVE PILLS + DETAIL CARD ── */}
         <div className="flex md:hidden flex-col gap-3">
-          {/* Segmented Pills for 4 capabilities */}
           <div className="grid grid-cols-2 gap-2">
             {services.map((item, idx) => {
               const Icon = item.icon;
@@ -155,7 +171,7 @@ export const Services: React.FC = () => {
                   >
                     <Icon className="w-3.5 h-3.5" />
                   </div>
-                  <span className="font-sans text-[11px] font-medium leading-tight line-clamp-1">
+                  <span className="font-sans text-[10.5px] font-medium leading-tight">
                     {item.title}
                   </span>
                 </button>
@@ -163,12 +179,11 @@ export const Services: React.FC = () => {
             })}
           </div>
 
-          {/* Active Compact Service Card Preview */}
           <div className="relative bg-[#0A0A0C] border border-white/[0.09] rounded-2xl p-5 shadow-xl transition-all duration-300">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center border ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center border shrink-0 ${
                     isActiveGold
                       ? 'border-[#C2A878]/30 bg-[#C2A878]/15 text-[#C2A878]'
                       : 'border-[#9986B3]/30 bg-[#9986B3]/15 text-[#9986B3]'
@@ -176,15 +191,13 @@ export const Services: React.FC = () => {
                 >
                   <ActiveIcon className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-serif text-lg text-[#FDFCFB] font-medium">
-                    {activeService.title}
-                  </h3>
-                </div>
+                <h3 className="font-serif text-base text-[#FDFCFB] font-medium leading-snug">
+                  {activeService.title}
+                </h3>
               </div>
 
               <span
-                className={`text-[10px] font-sans tracking-wider uppercase px-2.5 py-0.5 rounded-full border ${
+                className={`text-[10px] font-sans tracking-wider uppercase px-2.5 py-0.5 rounded-full border shrink-0 mt-0.5 ${
                   isActiveGold
                     ? 'border-[#C2A878]/30 text-[#C2A878] bg-[#C2A878]/10'
                     : 'border-[#9986B3]/30 text-[#9986B3] bg-[#9986B3]/10'
@@ -198,7 +211,6 @@ export const Services: React.FC = () => {
               {activeService.desc}
             </p>
 
-            {/* Micro Highlights */}
             <div className="flex flex-wrap gap-1.5 pt-3 border-t border-white/[0.05]">
               {activeService.highlights.map((h) => (
                 <span

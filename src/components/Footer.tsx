@@ -1,35 +1,38 @@
 import React from 'react';
-import { Instagram, Github, Mail, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Instagram, Github, Linkedin, Mail, MessageCircle } from 'lucide-react';
 import { Logo } from './Logo';
 
 const socialLinks = [
-  {
-    name: 'Instagram',
-    href: 'https://www.instagram.com/sdwebstudio',
-    icon: Instagram,
-    hoverColor: 'hover:text-[#E1306C] hover:border-[#E1306C]/40 hover:bg-[#E1306C]/10',
-    accent: '#E1306C',
-  },
   {
     name: 'GitHub',
     href: 'https://github.com/sundar-codes',
     icon: Github,
     hoverColor: 'hover:text-[#FDFCFB] hover:border-white/30 hover:bg-white/10',
-    accent: '#FDFCFB',
+  },
+  {
+    name: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/sundar-codes',
+    icon: Linkedin,
+    hoverColor: 'hover:text-[#60A5FA] hover:border-[#60A5FA]/40 hover:bg-[#60A5FA]/10',
+  },
+  {
+    name: 'Instagram',
+    href: 'https://www.instagram.com/sdwebstudio',
+    icon: Instagram,
+    hoverColor: 'hover:text-[#E1306C] hover:border-[#E1306C]/40 hover:bg-[#E1306C]/10',
   },
   {
     name: 'WhatsApp',
     href: 'https://wa.me/7904140120',
     icon: MessageCircle,
     hoverColor: 'hover:text-[#25D366] hover:border-[#25D366]/40 hover:bg-[#25D366]/10',
-    accent: '#25D366',
   },
   {
     name: 'Email',
     href: 'mailto:sundaresan.codes@gmail.com',
     icon: Mail,
     hoverColor: 'hover:text-[#9986B3] hover:border-[#9986B3]/40 hover:bg-[#9986B3]/10',
-    accent: '#9986B3',
   },
 ];
 
@@ -52,8 +55,15 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Social & Contact Icon Buttons */}
-        <div className="flex items-center gap-3">
+        {/* Route shortcut + Social & Contact Icon Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            to="/the-wheel"
+            className="px-3.5 py-2 rounded-full border border-[#C2A878]/30 bg-[#C2A878]/10 text-[#C2A878] hover:bg-[#C2A878] hover:text-[#050506] font-sans text-[10px] tracking-[0.18em] uppercase font-medium transition-all duration-300 mr-1"
+          >
+            The Wheel
+          </Link>
+
           {socialLinks.map((item) => {
             const Icon = item.icon;
             return (
