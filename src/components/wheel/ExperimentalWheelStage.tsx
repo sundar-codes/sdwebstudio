@@ -59,6 +59,8 @@ export const ExperimentalWheelStage: React.FC<ExperimentalWheelStageProps> = ({
   const particleBoostRef = useRef<number>(0);
 
   const prevChapterRef = useRef<number>(chapterIndex);
+  const poseRef = useRef<WheelCameraPose>(pose);
+  poseRef.current = pose;
   const onTurnStartRef = useRef(onTurnStart);
   const onTurnCompleteRef = useRef(onTurnComplete);
   onTurnStartRef.current = onTurnStart;
@@ -85,9 +87,9 @@ export const ExperimentalWheelStage: React.FC<ExperimentalWheelStageProps> = ({
     const camera = new THREE.PerspectiveCamera(34, initialAspect, 0.1, 100);
     const isNarrow = width < 768;
     camera.position.set(
-      pose.x ?? 0,
-      pose.y ?? 0,
-      isNarrow ? pose.mobileZ ?? pose.z ?? 12.2 : pose.z ?? 10.6
+      isNarrow ? 0 : pose.x ?? 0,
+      isNarrow ? 0 : pose.y ?? 0,
+      isNarrow ? pose.mobileZ ?? pose.z ?? 12.6 : pose.z ?? 10.6
     );
     cameraRef.current = camera;
 
@@ -155,10 +157,10 @@ export const ExperimentalWheelStage: React.FC<ExperimentalWheelStageProps> = ({
     const wheelHolder = new THREE.Group();
     wheelHolder.position.set(
       isNarrow ? pose.mobileWheelX ?? 0 : pose.wheelX ?? 0,
-      isNarrow ? pose.mobileWheelY ?? 0 : pose.wheelY ?? 0,
+      isNarrow ? pose.mobileWheelY ?? 1.4 : pose.wheelY ?? 0,
       0
     );
-    const startScale = isNarrow ? pose.mobileWheelScale ?? 0.85 : pose.wheelScale ?? 1;
+    const startScale = isNarrow ? Math.min(pose.mobileWheelScale ?? 0.58, 0.58) : pose.wheelScale ?? 1;
     wheelHolder.scale.setScalar(startScale);
     wheelHolder.rotation.x = pose.rx ?? 0.14;
     wheelHolder.rotation.y = pose.ry ?? -0.14;
@@ -188,8 +190,24 @@ export const ExperimentalWheelStage: React.FC<ExperimentalWheelStageProps> = ({
         const w = entry.contentRect.width;
         const h = entry.contentRect.height;
         if (w > 0 && h > 0) {
+          const narrow = w < 768;
+          const p = poseRef.current;
           camera.aspect = w / h;
+          camera.position.set(
+            narrow ? 0 : p.x ?? 0,
+            narrow ? 0 : p.y ?? 0,
+            narrow ? p.mobileZ ?? p.z ?? 12.6 : p.z ?? 10.6
+          );
           camera.updateProjectionMatrix();
+          wheelHolder.position.set(
+            narrow ? p.mobileWheelX ?? 0 : p.wheelX ?? 0,
+            narrow ? p.mobileWheelY ?? 1.4 : p.wheelY ?? 0,
+            0
+          );
+          wheelHolder.scale.setScalar(
+            narrow ? Math.min(p.mobileWheelScale ?? 0.58, 0.58) : p.wheelScale ?? 1
+          );
+          targetTiltRef.current.baseY = narrow ? p.mobileWheelY ?? 1.4 : p.wheelY ?? 0;
           renderer.setSize(w, h, false);
         }
       }
@@ -255,12 +273,12 @@ export const ExperimentalWheelStage: React.FC<ExperimentalWheelStageProps> = ({
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isNarrow = window.innerWidth < 768;
 
-    const nextCamX = pose.x ?? 0;
-    const nextCamY = pose.y ?? 0;
-    const nextCamZ = isNarrow ? pose.mobileZ ?? pose.z ?? 12.2 : pose.z ?? 10.6;
+    const nextCamX = isNarrow ? 0 : pose.x ?? 0;
+    const nextCamY = isNarrow ? 0 : pose.y ?? 0;
+    const nextCamZ = isNarrow ? pose.mobileZ ?? pose.z ?? 12.6 : pose.z ?? 10.6;
     const nextWheelX = isNarrow ? pose.mobileWheelX ?? 0 : pose.wheelX ?? 0;
-    const nextWheelY = isNarrow ? pose.mobileWheelY ?? 0 : pose.wheelY ?? 0;
-    const nextWheelScale = isNarrow ? pose.mobileWheelScale ?? 0.85 : pose.wheelScale ?? 1;
+    const nextWheelY = isNarrow ? (pose.mobileWheelY ?? 1.4) : pose.wheelY ?? 0;
+    const nextWheelScale = isNarrow ? Math.min(pose.mobileWheelScale ?? 0.58, 0.58) : pose.wheelScale ?? 1;
 
     targetTiltRef.current = {
       rx: pose.rx ?? 0.14,
