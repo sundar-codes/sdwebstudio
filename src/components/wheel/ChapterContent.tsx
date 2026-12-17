@@ -1,21 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
-import {
-  Github,
-  Linkedin,
-  Mail,
-  FileDown,
-  ArrowLeft,
-  ExternalLink,
-  CheckCircle2,
-  Cpu,
-} from 'lucide-react';
-import {
-  WheelChapter,
-  wheelSkillGroups,
-  creatorLinks,
-} from '../../data/wheelChapters';
+import { ArrowUpRight, ArrowLeft } from 'lucide-react';
+import { WheelChapter, wheelSkillGroups, creatorLinks } from '../../data/wheelChapters';
 import { projects } from '../../data/projects';
 
 interface ChapterContentProps {
@@ -24,242 +11,207 @@ interface ChapterContentProps {
 }
 
 export const ChapterContent: React.FC<ChapterContentProps> = ({ chapter, replayToken }) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { palette } = chapter;
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !panelRef.current) return;
+    if (prefersReducedMotion || !containerRef.current) return;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        panelRef.current,
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' }
+        '.chapter-reveal',
+        { opacity: 0, y: 16 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          stagger: 0.07,
+          ease: 'power3.out',
+        }
       );
-    }, panelRef);
+    }, containerRef);
 
     return () => ctx.revert();
   }, [chapter.id, replayToken]);
 
-  const { palette } = chapter;
-
   return (
-    <div ref={panelRef} className="flex flex-col justify-center">
-      {/* Chapter Eyebrow */}
-      <div className="flex items-center gap-3 mb-4">
+    <article ref={containerRef} className="w-full max-w-[720px] mx-auto text-center">
+      {/* Chapter Eyebrow — plain typography, zero pill enclosure */}
+      <div className="chapter-reveal flex items-center justify-center gap-3 mb-3 sm:mb-4">
+        <span className="w-5 h-[1px] bg-white/20" aria-hidden="true" />
         <span
-          className="px-3 py-1 rounded-full font-mono text-[11px] tracking-[0.22em] uppercase border"
-          style={{
-            color: palette.accentHex,
-            borderColor: palette.borderHex,
-            backgroundColor: 'rgba(255,255,255,0.03)',
-          }}
+          className="font-sans text-[11px] tracking-[0.26em] uppercase font-medium transition-colors duration-700"
+          style={{ color: palette.accentHex }}
         >
-          Chapter {chapter.number}
+          Chapter {chapter.number} — {chapter.label}
         </span>
-        <span className="font-sans text-xs tracking-[0.22em] uppercase text-[#9CA3AF]">
-          {chapter.label}
-        </span>
+        <span className="w-5 h-[1px] bg-white/20" aria-hidden="true" />
       </div>
 
-      {/* Editorial Headline */}
-      <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl text-[#FDFCFB] leading-[1.15] tracking-tight mb-5">
+      {/* Editorial Display Serif Headline */}
+      <h2 className="chapter-reveal font-serif text-[1.7rem] sm:text-4xl md:text-[2.85rem] text-[#FDFCFB] leading-[1.1] tracking-tight mb-5 sm:mb-7">
         {chapter.headline}
       </h2>
 
-      {/* Narrative Paragraphs */}
-      <div className="space-y-3.5 text-sm sm:text-[15px] text-[#D1D5DB]/90 font-sans leading-relaxed max-w-2xl">
-        {chapter.paragraphs.map((p) => (
-          <p key={p}>{p}</p>
+      {/* Open Documentary Narrative Prose */}
+      <div className="chapter-reveal space-y-3.5 sm:space-y-5 text-[14.5px] sm:text-base text-[#D1D5DB]/90 font-sans leading-[1.7] sm:leading-[1.78] max-w-[650px] mx-auto text-left sm:text-center">
+        {chapter.paragraphs.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
         ))}
       </div>
 
-      {/* Central Highlight Statement (Chapters 01 and 05) */}
+      {/* Editorial Pull-Quote (Chapters 01 and 05) */}
       {chapter.highlightQuote && (
-        <blockquote
-          className="mt-6 p-4 sm:p-5 rounded-2xl border-l-2 bg-white/[0.025]"
-          style={{ borderLeftColor: palette.accentHex }}
-        >
+        <blockquote className="chapter-reveal mt-8 sm:mt-10 pt-6 border-t border-white/[0.08] max-w-[600px] mx-auto">
           <p
-            className="font-serif text-base sm:text-lg italic leading-snug"
+            className="font-serif text-lg sm:text-xl md:text-[1.35rem] italic leading-relaxed transition-colors duration-700"
             style={{ color: palette.accentHex }}
           >
-            “{chapter.highlightQuote}”
+            {chapter.highlightQuote}
           </p>
         </blockquote>
       )}
 
-      {chapter.editableNote && (
-        <p className="mt-3 font-mono text-[10px] tracking-wider uppercase text-[#9CA3AF]/50">
-          {chapter.editableNote}
-        </p>
-      )}
-
-      {/* CHAPTER 02: REFINED SKILLS MATRIX */}
+      {/* CHAPTER 02: UNBOXED EDITORIAL STACK DISTINCTION */}
       {chapter.showSkills && (
-        <div className="mt-7 pt-6 border-t border-white/[0.08]">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 className="font-sans text-[11px] uppercase tracking-[0.22em] text-[#9CA3AF] font-semibold">
-              Verified Technical Stack
-            </h3>
-            <div className="flex items-center gap-3 text-[10px] font-sans text-[#9CA3AF]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                Production / Deployed
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
-                Learning / Experimental
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {wheelSkillGroups.map((group) => (
-              <div
-                key={group.category}
-                className="rounded-2xl p-4 border border-white/[0.08] bg-black/30"
+        <div className="chapter-reveal mt-9 pt-8 border-t border-white/[0.08] text-left grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 max-w-[680px] mx-auto">
+          {wheelSkillGroups.map((group) => (
+            <div key={group.category}>
+              <h3
+                className="font-sans text-[11px] uppercase tracking-[0.22em] font-medium mb-4"
+                style={{ color: palette.accentHex }}
               >
-                <h4
-                  className="font-sans text-[10px] uppercase tracking-[0.2em] font-semibold mb-3"
-                  style={{ color: palette.accentHex }}
-                >
-                  {group.category}
-                </h4>
-                <ul className="space-y-2">
-                  {group.items.map((skill) => (
-                    <li
-                      key={skill.name}
-                      className="flex items-center justify-between gap-2 text-xs font-sans text-[#FDFCFB]/90"
-                    >
-                      <span>{skill.name}</span>
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          skill.tier === 'production' ? 'bg-emerald-400' : 'bg-[#D4AF37]'
-                        }`}
-                        title={
-                          skill.tier === 'production'
-                            ? 'Production project experience'
-                            : 'Experimental / ongoing learning'
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+                {group.category}
+              </h3>
+              <ul className="space-y-2.5 border-l border-white/[0.09] pl-4">
+                {group.items.map((skill) => (
+                  <li
+                    key={skill.name}
+                    className="font-sans text-sm text-[#FDFCFB]/85 leading-snug"
+                  >
+                    {skill.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* CHAPTER 03: ACTUAL FEATURED BUILDS */}
+      {/* CHAPTER 03: FIVE ACTUAL PROJECTS IN BORDERLESS EDITORIAL INDEX */}
       {chapter.showProjects && (
-        <div className="mt-7 pt-6 border-t border-white/[0.08]">
-          <h3 className="font-sans text-[11px] uppercase tracking-[0.22em] text-[#9CA3AF] font-semibold mb-3.5">
-            Selected Builds &amp; Prototypes
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="chapter-reveal mt-9 pt-6 border-t border-white/[0.08] text-left max-w-[680px] mx-auto">
+          <ul className="divide-y divide-white/[0.07]">
             {projects.map((proj) => {
               const primaryLink = proj.links[0];
               const thumb = proj.images[0];
               return (
-                <div
+                <li
                   key={proj.id}
-                  className="rounded-2xl border border-white/[0.08] bg-black/35 p-3.5 flex items-center gap-3.5 hover:border-white/20 transition-colors"
+                  className="py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5"
                 >
-                  <div className="w-16 h-12 rounded-lg bg-[#050506] border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
-                    {thumb ? (
-                      <img
-                        src={thumb.src}
-                        alt={thumb.alt}
-                        loading="lazy"
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <Cpu className="w-4 h-4 text-[#F59E0B]" />
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    {thumb && (
+                      <div className="w-16 h-11 shrink-0 bg-[#050506] overflow-hidden flex items-center justify-center">
+                        <img
+                          src={thumb.src}
+                          alt={thumb.alt}
+                          loading="lazy"
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
                     )}
+
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-sans text-[11px] text-[#9CA3AF]/60">
+                          {proj.number}
+                        </span>
+                        <h3 className="font-serif text-lg sm:text-xl text-[#FDFCFB] leading-snug">
+                          {proj.name}
+                        </h3>
+                      </div>
+                      <p className="font-sans text-xs text-[#9CA3AF] mt-0.5 leading-relaxed">
+                        {proj.category} ·{' '}
+                        <span style={{ color: palette.accentHex }}>{proj.status}</span>
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-serif text-sm text-[#FDFCFB] truncate">{proj.name}</h4>
-                      {primaryLink && (
-                        <a
-                          href={primaryLink.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Open ${proj.name}`}
-                          className="text-[#F59E0B] hover:text-white transition-colors shrink-0"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
-                    <p className="font-sans text-[10px] text-[#9CA3AF] truncate mt-0.5">
-                      {proj.category}
-                    </p>
-                    <p className="font-mono text-[9px] text-white/60 truncate mt-1 inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-2.5 h-2.5 text-[#F59E0B]" />
-                      <span>{proj.status}</span>
-                    </p>
+                  <div className="shrink-0 pl-[78px] sm:pl-0">
+                    {primaryLink ? (
+                      <a
+                        href={primaryLink.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-sans text-[11px] tracking-[0.18em] uppercase text-[#FDFCFB]/85 hover:text-[#DFCA9E] transition-colors border-b border-white/15 hover:border-[#DFCA9E] pb-0.5"
+                      >
+                        <span>{primaryLink.label}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    ) : (
+                      <span className="font-sans text-[11px] tracking-[0.14em] uppercase text-[#9CA3AF]/60">
+                        No playable build
+                      </span>
+                    )}
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* CHAPTER 05: VERIFIED LINKS, RESUME & STUDIO RETURN */}
+      {/* CHAPTER 05: UNDERSTATED EDITORIAL DESTINATIONS */}
       {chapter.isFinalChapter && (
-        <div className="mt-7 pt-6 border-t border-white/[0.1] flex flex-wrap items-center gap-3">
+        <div className="chapter-reveal mt-9 pt-8 border-t border-white/[0.08] flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-xs font-sans tracking-[0.16em] uppercase">
+          <a
+            href={creatorLinks.email}
+            className="inline-flex items-center gap-1.5 text-[#FDFCFB] hover:text-[#DFC17B] transition-colors border-b border-white/15 hover:border-[#DFC17B] pb-0.5"
+          >
+            <span>Email</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
+
           <a
             href={creatorLinks.github}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-[#EAB308] text-xs font-sans text-[#FDFCFB] transition-colors"
+            className="inline-flex items-center gap-1.5 text-[#FDFCFB] hover:text-[#DFC17B] transition-colors border-b border-white/15 hover:border-[#DFC17B] pb-0.5"
           >
-            <Github className="w-3.5 h-3.5" />
             <span>GitHub</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
 
           <a
             href={creatorLinks.linkedin}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-[#EAB308] text-xs font-sans text-[#FDFCFB] transition-colors"
+            className="inline-flex items-center gap-1.5 text-[#FDFCFB] hover:text-[#DFC17B] transition-colors border-b border-white/15 hover:border-[#DFC17B] pb-0.5"
           >
-            <Linkedin className="w-3.5 h-3.5" />
             <span>LinkedIn</span>
-          </a>
-
-          <a
-            href={creatorLinks.email}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-[#EAB308] text-xs font-sans text-[#FDFCFB] transition-colors"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Email</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
 
           <a
             href={creatorLinks.resumePath}
             download="Sundaresan-S-Resume.pdf"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#EAB308] text-[#050506] hover:bg-[#FACC15] text-xs font-sans font-semibold tracking-wider uppercase transition-colors"
+            className="inline-flex items-center gap-1.5 text-[#FDFCFB]/80 hover:text-[#DFC17B] transition-colors border-b border-white/15 hover:border-[#DFC17B] pb-0.5"
           >
-            <FileDown className="w-3.5 h-3.5" />
             <span>Resume PDF</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
 
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/15 hover:border-white/40 text-xs font-sans text-[#9CA3AF] hover:text-white transition-colors sm:ml-auto"
+            className="inline-flex items-center gap-1.5 text-[#9CA3AF] hover:text-[#FDFCFB] transition-colors pb-0.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to SD Web Studio</span>
+            <span>SD Web Studio</span>
           </Link>
         </div>
       )}
-    </div>
+    </article>
   );
 };

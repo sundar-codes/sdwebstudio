@@ -6,19 +6,8 @@ import { ProjectModal } from './ProjectModal';
 export const SelectedWork: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  // Order for clean 3-column desktop architecture:
-  // Row 1: Project 01 (2-col flagship) + Project 05 (Studio card)
-  // Row 2: Project 02 + Project 03 + Project 04
-  const orderedProjects = [
-    projects[0], // 01 Raakky Chicken (wide)
-    projects[4], // 05 SD Web Studio
-    projects[1], // 02 SD POS / Murugan Stores
-    projects[2], // 03 Beegram
-    projects[3], // 04 Mourning Estate / Aftermath
-  ];
-
   return (
-    <section id="work" className="py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.05] relative">
+    <section id="work" className="py-20 sm:py-28 px-4 sm:px-8 border-t border-white/[0.05] relative">
       {/* Subtle Ambient Glow */}
       <div
         className="absolute top-1/3 left-1/4 w-[380px] h-[380px] bg-[#9986B3]/[0.03] rounded-full blur-[130px] pointer-events-none"
@@ -33,18 +22,18 @@ export const SelectedWork: React.FC = () => {
               Selected Work
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#FDFCFB]">
-              Projects &amp; <span className="text-[#9986B3] italic font-normal">experiments.</span>
+              Selected <span className="text-[#9986B3] italic font-normal">projects.</span>
             </h2>
           </div>
 
           <p className="font-sans text-xs sm:text-sm text-[#9CA3AF] max-w-md leading-relaxed">
-            Deployed client applications, retail systems, progressive web concepts, and interactive prototypes — presented with accurate scope and status.
+            Live client storefronts, retail billing systems, active builds in development, and archived experiments — each shown with verified visuals and accurate status.
           </p>
         </div>
 
-        {/* Responsive Card Grid (1 col narrow mobile, 2 col tablet/large mobile, 3 col desktop) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-          {orderedProjects.map((project) => (
+        {/* Responsive Card Grid (2 columns on mobile, 3 columns on desktop; strictly sequential 01 -> 05) */}
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 items-stretch">
+          {projects.map((project) => (
             <ProjectCard
               key={project.id}
               project={project}
@@ -54,7 +43,7 @@ export const SelectedWork: React.FC = () => {
         </div>
       </div>
 
-      {/* Case Study / Details Modal */}
+      {/* Case Study / Screenshot Gallery Modal */}
       <ProjectModal
         project={selectedProject}
         onClose={() => setSelectedProject(null)}

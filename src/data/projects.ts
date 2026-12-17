@@ -19,211 +19,199 @@ export interface Project {
   description: string;
   details: string[];
   technologies: string[];
-  status: string;
+  status: 'Live' | 'In Progress' | 'Archived Prototype';
   statusNote?: string;
-  statusTone: 'live' | 'prototype' | 'development' | 'experimental' | 'studio';
+  statusTone: 'live' | 'in-progress' | 'archived';
   images: ProjectImage[];
   links: ProjectLink[];
-  accent: 'lavender' | 'gold' | 'emerald' | 'slate';
   featuredLayout?: 'wide' | 'standard';
-  pendingAssetNote?: string;
 }
 
 export const projects: Project[] = [
   {
-    id: 'raakky-chicken',
+    id: 'moonovenloops',
     number: '01',
-    name: 'Raakky Chicken',
+    name: 'Moonovenloops',
+    category: 'Product Catalog',
+    description:
+      'An editorial online product catalog for handmade crochet pieces (Moonwoven Loops), pairing categorized discovery with shortlist selection and direct WhatsApp ordering.',
+    details: [
+      'Editorial product showcase for handmade crochet items.',
+      'Live catalog search and category exploration.',
+      'Saved customer shortlist ("My Selection") modal.',
+      'Direct WhatsApp custom order enquiry workflow.',
+    ],
+    technologies: ['HTML5', 'CSS3', 'JavaScript', 'Cloudflare Pages'],
+    status: 'Live',
+    statusTone: 'live',
+    images: [
+      {
+        src: '/projects/moonwoven.png',
+        alt: 'Moonovenloops (Moonwoven Loops) live handmade crochet catalog showing featured items and wishlist header',
+        caption: 'Live Catalog Grid',
+        orientation: 'landscape',
+      },
+    ],
+    links: [
+      {
+        label: 'Visit Live Site',
+        url: 'https://moonwoven-loops-catlog.pages.dev/',
+        variant: 'primary',
+      },
+    ],
+    featuredLayout: 'wide',
+  },
+  {
+    id: 'raakky-chicken-app-b',
+    number: '02',
+    name: 'Raakky Chicken App B',
     category: 'E-commerce / Online Ordering',
     description:
-      'An online chicken ordering experience designed to simplify product discovery, selection and checkout for local customers.',
+      'A mobile-first customer ordering web app built for fresh chicken discovery, category browsing, selectable weights and streamlined checkout.',
     details: [
-      'Customer-facing online ordering application.',
-      'Product categories and selectable weight options.',
-      'Mobile-first shopping experience.',
-      'Authentication integration.',
-      'UPI payment workflow exploration.',
-      'Delivery-location-based ordering requirements.',
+      'Customer-facing online ordering experience for Press Colony counter.',
+      'Product discovery, categories and selectable weight options.',
+      'Custom cutting preferences per item.',
+      'Firebase authentication integration and checkout flow.',
+      'Live order status tracking in English and Tamil.',
     ],
-    technologies: ['React', 'TypeScript', 'Vite', 'Firebase', 'Cloudflare Pages'],
-    status: 'Customer Application Deployed',
-    statusNote: 'Owner-side application is a separate development phase.',
+    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Firebase', 'Cloudflare Pages'],
+    status: 'Live',
     statusTone: 'live',
     images: [
       {
         src: '/projects/raakky-app.png',
-        alt: 'Raakky Chicken online ordering app showing categories and weight selection',
+        alt: 'Raakky Chicken App B storefront showing categories and mobile-first ordering',
         caption: 'Customer Ordering App',
         orientation: 'landscape',
       },
       {
         src: '/projects/raakky-product.png',
-        alt: 'Raakky Chicken product detail view with package size and cutting preferences',
+        alt: 'Raakky Chicken App B weight selection and cutting preferences view',
         caption: 'Weight & Cut Selection',
         orientation: 'landscape',
       },
       {
         src: '/projects/raakky-tracking.png',
-        alt: 'Raakky Chicken live order tracking view',
+        alt: 'Raakky Chicken App B live order tracking screen',
         caption: 'Order Status Tracking',
-        orientation: 'landscape',
-      },
-      {
-        src: '/projects/rockey-chicken.jpg',
-        alt: 'The Raakky Chicken storefront in Press Colony, Coimbatore',
-        caption: 'Press Colony Counter',
         orientation: 'landscape',
       },
     ],
     links: [
       {
-        label: 'Live Application',
-        url: 'https://raakky-app-b.pages.dev/',
+        label: 'Visit Live App',
+        url: 'https://raakky-app-b.pages.dev',
         variant: 'primary',
       },
-      {
-        label: 'Business Website',
-        url: 'https://raakky-chicken-website.vercel.app/',
-        variant: 'secondary',
-      },
     ],
-    accent: 'gold',
-    featuredLayout: 'wide',
+    featuredLayout: 'standard',
   },
   {
     id: 'sd-pos',
-    number: '02',
-    name: 'SD POS / Murugan Stores',
+    number: '03',
+    name: 'SD POS',
     category: 'Retail Technology / Point of Sale',
     description:
-      'A retail billing and inventory management system designed to streamline everyday operations for a provision store.',
+      'An installable retail point-of-sale and billing system built for store counter speed, bilingual product search and invoice generation.',
     details: [
-      'Billing workstation.',
-      'Product catalogue management.',
-      'Tamil and English product naming.',
-      'Product search and autocomplete.',
-      'Invoice generation and printing.',
-      'Multiple product pricing support.',
-      'Structured database migration planning.',
+      'Counter-ready billing workstation with keyboard shortcuts.',
+      'English and Tamil bilingual store UI and item catalog.',
+      'Offline-first IndexedDB storage via Dexie with sync queue.',
+      'XLSX spreadsheet import wizard and jsPDF invoice generation.',
     ],
-    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'jsPDF', 'Supabase (Migration Planning)'],
-    status: 'Frontend Prototype',
-    statusNote: 'Ongoing development; planned backend migration is not yet live.',
-    statusTone: 'prototype',
+    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Dexie.js', 'Supabase', 'jsPDF'],
+    status: 'Live',
+    statusTone: 'live',
     images: [
       {
         src: '/projects/sd-pos.png',
-        alt: 'SD POS v2.0 retail interface designed for Sri Murugan Store',
+        alt: 'SD POS v2.0 Sri Murugan Store portal screen',
         caption: 'SD POS v2.0 Store Portal',
         orientation: 'landscape',
       },
     ],
-    links: [],
-    accent: 'lavender',
+    links: [
+      {
+        label: 'Visit Live App',
+        url: 'https://sd-pos-seven.vercel.app/',
+        variant: 'primary',
+      },
+    ],
     featuredLayout: 'standard',
   },
   {
-    id: 'beegram',
-    number: '03',
-    name: 'Beegram',
-    category: 'Progressive Web Application',
-    description:
-      'A private social and messaging application concept built around meaningful interactions and a mobile-first experience.',
-    details: [
-      'Messaging interface.',
-      'Moments and media experiences.',
-      'Interactive navigation.',
-      'Personalised application sections.',
-      'Authentication integration.',
-      'Progressive Web App architecture.',
-    ],
-    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Framer Motion', 'Supabase'],
-    status: 'Development Project',
-    statusNote: 'Private application architecture with PWA support.',
-    statusTone: 'development',
-    images: [
-      {
-        src: '/projects/beegram-home.png',
-        alt: 'Beegram mobile home screen and Memory Garden section',
-        caption: 'Home & Memory Garden',
-        orientation: 'portrait',
-      },
-      {
-        src: '/projects/beegram-games.png',
-        alt: 'Beegram interactive mini-games hub',
-        caption: 'Games Navigation',
-        orientation: 'portrait',
-      },
-      {
-        src: '/projects/beegram-login.png',
-        alt: 'Beegram private authentication view',
-        caption: 'Private Authentication',
-        orientation: 'portrait',
-      },
-    ],
-    links: [],
-    accent: 'lavender',
-    featuredLayout: 'standard',
-  },
-  {
-    id: 'mourning-estate',
+    id: 'oxygenfilms',
     number: '04',
-    name: 'Mourning Estate / Aftermath',
-    category: 'Game Development / Interactive Experiences',
+    name: 'OxygenFilms',
+    category: 'Photography & Film Showcase',
     description:
-      'A dark narrative-driven game development experiment exploring atmospheric environments, interactive systems and environmental storytelling.',
+      'A wedding photography and cinematography portfolio under active development for a Coimbatore studio, pairing full-bleed imagery with collection galleries.',
     details: [
-      'Unreal Engine experimentation.',
-      'First-person movement systems.',
-      'Flashlight mechanics.',
-      'Stamina system.',
-      'Audio implementation.',
-      'Environmental and level design.',
-      'Narrative development.',
+      'Curated responsive hero presentation across desktop and mobile.',
+      'Multi-route architecture for Collections, Films, About and Enquiry.',
+      'Collection gallery views and lightbox media inspection.',
+      'Film screening interface and enquiry workflow in development.',
     ],
-    technologies: ['Unreal Engine', 'C++', 'Visual Studio'],
-    status: 'Prototype & Experimental Development',
-    statusNote: 'Unreal Engine gameplay screenshots pending capture.',
-    statusTone: 'experimental',
-    images: [],
-    links: [],
-    accent: 'slate',
-    featuredLayout: 'standard',
-    pendingAssetNote: 'Unreal Engine gameplay captures pending upload.',
-  },
-  {
-    id: 'sd-web-studio',
-    number: '05',
-    name: 'SD Web Studio',
-    category: 'Web Development / Digital Studio',
-    description:
-      'My own digital studio and an ongoing experiment in building useful, accessible and visually refined digital experiences.',
-    details: [
-      'Brand identity and editorial dark design system.',
-      'Responsive portfolio and studio capability showcase.',
-      'Interactive 3D storytelling experience (/the-wheel).',
-      'Lead enquiry workflows via EmailJS and WhatsApp.',
-      'Performance optimisation and SEO implementation.',
-    ],
-    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'GSAP', 'Three.js'],
-    status: 'Live Studio Website',
-    statusTone: 'studio',
+    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Framer Motion'],
+    status: 'In Progress',
+    statusNote: 'Currently under active development — preview build in progress.',
+    statusTone: 'in-progress',
     images: [
       {
-        src: '/projects/sd-webstudio.png',
-        alt: 'SD Web Studio live homepage preview',
-        caption: 'Studio Platform',
+        src: '/projects/oxygenfilms.png',
+        alt: 'OxygenFilms wedding photography hero and navigation under development',
+        caption: 'Preview Homepage Hero',
         orientation: 'landscape',
       },
     ],
     links: [
       {
-        label: 'Visit Studio',
-        url: 'https://sd-webstudio.vercel.app/',
-        variant: 'primary',
+        label: 'Preview Build',
+        url: 'https://oxygen-films.vercel.app/',
+        variant: 'secondary',
       },
     ],
-    accent: 'gold',
+    featuredLayout: 'standard',
+  },
+  {
+    id: 'mourning-estate',
+    number: '05',
+    name: 'Mourning Estate',
+    category: 'Unreal Engine Game Prototype',
+    description:
+      'An archived first-person Unreal Engine experiment focused on atmospheric outdoor environments, terrain fog and a custom in-game pause menu.',
+    details: [
+      'First-person outdoor environment exploration in Unreal Engine.',
+      'Atmospheric fog, foliage and misty shoreline level design.',
+      'Custom in-game Pause Menu UI (Resume, Settings, Controls, Quit).',
+      'Movement, lighting and stamina systems prototyped in C++.',
+    ],
+    technologies: ['Unreal Engine', 'C++', 'Visual Studio'],
+    status: 'Archived Prototype',
+    statusNote: 'Archived experiment — original Unreal Engine files and playable build are no longer available.',
+    statusTone: 'archived',
+    images: [
+      {
+        src: '/projects/mourning-estate-lake.webp',
+        alt: 'Mourning Estate Unreal Engine exterior environment overlooking misty lake and chapel roof',
+        caption: 'Environment Exploration',
+        orientation: 'landscape',
+      },
+      {
+        src: '/projects/mourning-estate-pause.webp',
+        alt: 'Mourning Estate in-game Pause Menu showing Resume, Settings, Controls and Quit',
+        caption: 'Pause Menu UI',
+        orientation: 'landscape',
+      },
+      {
+        src: '/projects/mourning-estate-forest.webp',
+        alt: 'Mourning Estate first-person view along misty forest trail',
+        caption: 'Forest Trail Study',
+        orientation: 'landscape',
+      },
+    ],
+    links: [],
     featuredLayout: 'standard',
   },
 ];

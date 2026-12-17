@@ -1,23 +1,18 @@
-export interface WheelSkillItem {
-  name: string;
-  tier: 'production' | 'experimental';
-}
-
 export interface WheelSkillGroup {
   category: string;
-  items: WheelSkillItem[];
+  items: {
+    name: string;
+    tier: 'practical' | 'learning';
+  }[];
 }
 
 export interface WheelChapterPalette {
   bg: string;
-  surface: string;
   glowPrimary: string;
   glowSecondary: string;
   accentHex: string;
-  accentMutedHex: string;
-  borderHex: string;
+  mutedAccentHex: string;
   particleHex: string;
-  label: string;
 }
 
 export interface WheelChapter {
@@ -27,7 +22,6 @@ export interface WheelChapter {
   headline: string;
   paragraphs: string[];
   highlightQuote?: string;
-  editableNote?: string;
   palette: WheelChapterPalette;
   showSkills?: boolean;
   showProjects?: boolean;
@@ -36,32 +30,29 @@ export interface WheelChapter {
 
 export const wheelSkillGroups: WheelSkillGroup[] = [
   {
-    category: 'Frontend',
+    category: 'Practical Project Experience',
     items: [
-      { name: 'HTML', tier: 'production' },
-      { name: 'CSS', tier: 'production' },
-      { name: 'JavaScript', tier: 'production' },
-      { name: 'TypeScript', tier: 'production' },
-      { name: 'React', tier: 'production' },
-      { name: 'Tailwind CSS', tier: 'production' },
+      { name: 'HTML', tier: 'practical' },
+      { name: 'CSS', tier: 'practical' },
+      { name: 'JavaScript', tier: 'practical' },
+      { name: 'TypeScript', tier: 'practical' },
+      { name: 'React', tier: 'practical' },
+      { name: 'Tailwind CSS', tier: 'practical' },
+      { name: 'Firebase', tier: 'practical' },
+      { name: 'Vite', tier: 'practical' },
+      { name: 'Git & GitHub', tier: 'practical' },
     ],
   },
   {
-    category: 'Backend & Data',
+    category: 'Exploring & Expanding',
     items: [
-      { name: 'Firebase', tier: 'production' },
-      { name: 'Supabase', tier: 'experimental' },
-      { name: 'PostgreSQL fundamentals', tier: 'experimental' },
-    ],
-  },
-  {
-    category: 'Development & Tools',
-    items: [
-      { name: 'Git', tier: 'production' },
-      { name: 'GitHub', tier: 'production' },
-      { name: 'Vite', tier: 'production' },
-      { name: 'Unreal Engine', tier: 'experimental' },
-      { name: 'C++', tier: 'experimental' },
+      { name: 'Supabase', tier: 'learning' },
+      { name: 'IndexedDB / Dexie', tier: 'learning' },
+      { name: 'PostgreSQL fundamentals', tier: 'learning' },
+      { name: 'Framer Motion & GSAP', tier: 'learning' },
+      { name: 'Three.js / WebGL', tier: 'learning' },
+      { name: 'Unreal Engine', tier: 'learning' },
+      { name: 'C++', tier: 'learning' },
     ],
   },
 ];
@@ -73,91 +64,75 @@ export const wheelChapters: WheelChapter[] = [
     label: 'The Beginning',
     headline: 'BEFORE THE BUILDS, THERE WAS A BUILDER.',
     paragraphs: [
-      "I'm a Computer Science student, developer and independent creator.",
-      'I enjoy understanding how things work, experimenting with technology and turning ideas into working experiences.',
-      "I didn't begin with everything figured out. I began with curiosity, questions and the willingness to learn.",
+      "I'm a Computer Science student, developer and independent creator based in Coimbatore.",
+      'Long before taking on client work or launching web applications, I was drawn to how digital systems fit together — the structure underneath an interface, and what makes software genuinely useful to the person on the other side.',
+      "Nothing started fully formed. Every project began with curiosity, patience and the willingness to turn an unfamiliar idea into something real.",
     ],
     palette: {
-      bg: '#08080A',
-      surface: '#111115',
-      glowPrimary: 'rgba(194, 168, 120, 0.16)',
-      glowSecondary: 'rgba(153, 134, 179, 0.08)',
-      accentHex: '#C2A878',
-      accentMutedHex: '#9E8860',
-      borderHex: 'rgba(194, 168, 120, 0.25)',
-      particleHex: '#D4AF37',
-      label: 'Charcoal & Muted Gold',
+      bg: '#060608',
+      glowPrimary: 'rgba(201, 174, 116, 0.12)',
+      glowSecondary: 'rgba(130, 115, 92, 0.06)',
+      accentHex: '#C9AE74',
+      mutedAccentHex: '#8E7950',
+      particleHex: '#D9BC7B',
     },
   },
   {
     id: 'the-year-that-tested-me',
     number: '01',
     label: 'The Year That Tested Me',
-    headline: 'ONE CHAPTER ALMOST WROTE THE ENTIRE STORY.',
+    headline: 'THE YEAR THAT ALMOST CHANGED EVERYTHING.',
     paragraphs: [
-      'During 11th standard, an unexpected academic setback challenged both my confidence and the expectations I held for my path forward.',
-      'In the middle of that period, it was easy to feel like one difficult year might cast a shadow over everything ahead.',
-      'Instead of letting one setback define my entire identity, I kept moving forward — choosing practical curiosity, building real projects, and letting consistent work speak over time.',
+      'During 11th standard, an academic setback disrupted what I had expected my path to look like.',
+      'For a while, it felt as though one difficult year carried the weight of defining everything that would follow — testing both my confidence and how clearly I could see a way forward.',
+      'Moving past it did not happen overnight. It came from choosing steady effort over quiet doubt, returning to the work I cared about, and proving through real builds that a single chapter does not close the story.',
     ],
-    highlightQuote: "An outcome can interrupt your plans. It doesn't have to determine your future.",
-    editableNote: 'Personal milestone chapter — space reserved for additional context if needed.',
+    highlightQuote:
+      "An unexpected outcome can interrupt your plans. It doesn't get to decide what you become.",
     palette: {
-      bg: '#070B12',
-      surface: '#0E1522',
-      glowPrimary: 'rgba(148, 163, 184, 0.16)',
-      glowSecondary: 'rgba(194, 168, 120, 0.08)',
-      accentHex: '#CBD5E1',
-      accentMutedHex: '#94A3B8',
-      borderHex: 'rgba(148, 163, 184, 0.28)',
-      particleHex: '#C2A878',
-      label: 'Dark Blue-Grey & Restrained Silver',
+      bg: '#070A0F',
+      glowPrimary: 'rgba(148, 163, 184, 0.11)',
+      glowSecondary: 'rgba(194, 168, 120, 0.05)',
+      accentHex: '#C4CDD8',
+      mutedAccentHex: '#7E8D9E',
+      particleHex: '#C9AE74',
     },
   },
   {
     id: 'adaptation',
     number: '02',
     label: 'Adaptation',
-    headline: "I DON'T WAIT FOR THE PERFECT CONDITIONS. I LEARN.",
+    headline: "I DON'T WAIT TO BE TAUGHT.",
     paragraphs: [
-      'Technology never stands still, and neither should a developer.',
-      'When I encounter something unfamiliar, I investigate it, experiment with it and work until I understand how it functions.',
-      'I learn by building, debugging, breaking things and trying again.',
-      "My goal isn't to collect technologies. It's to understand how to use them to solve actual problems.",
+      'Waiting for ideal conditions rarely leads anywhere in software. When a build demands a tool or architecture I have not used before, I open the documentation, experiment, break things in isolation and rebuild until the mechanics make sense.',
+      'Every technology below comes from real problem-solving across actual projects — separating what I have already shipped in production from what I am actively exploring.',
     ],
     showSkills: true,
     palette: {
-      bg: '#04100C',
-      surface: '#091A14',
-      glowPrimary: 'rgba(16, 185, 129, 0.14)',
-      glowSecondary: 'rgba(212, 175, 55, 0.10)',
-      accentHex: '#D4AF37',
-      accentMutedHex: '#34D399',
-      borderHex: 'rgba(52, 211, 153, 0.25)',
-      particleHex: '#D4AF37',
-      label: 'Deep Emerald & Antique Gold',
+      bg: '#080A08',
+      glowPrimary: 'rgba(164, 152, 114, 0.11)',
+      glowSecondary: 'rgba(92, 108, 98, 0.07)',
+      accentHex: '#CFA968',
+      mutedAccentHex: '#8E846C',
+      particleHex: '#D8BD7D',
     },
   },
   {
     id: 'the-builder',
     number: '03',
     label: 'The Builder',
-    headline: 'I STOPPED WAITING FOR IDEAS TO BECOME REAL.',
+    headline: 'IDEAS ARE ONLY THE BEGINNING.',
     paragraphs: [
-      'Every project started with a problem, a possibility or something I wanted to create.',
-      'From retail billing systems to online ordering platforms, from personal applications to interactive game environments, I enjoy moving from an idea to a working implementation.',
-      "I don't want to be limited to writing code. I want to understand the complete experience: the interface, the logic, the architecture and the people using it.",
+      'From local storefronts and retail point-of-sale tools to wedding cinema showcases and early Unreal Engine prototypes, each project taught me to think beyond code — considering usability, clarity and the real people relying on the screen.',
     ],
     showProjects: true,
     palette: {
-      bg: '#0E0A06',
-      surface: '#17110B',
-      glowPrimary: 'rgba(217, 119, 6, 0.15)',
-      glowSecondary: 'rgba(194, 168, 120, 0.10)',
-      accentHex: '#F59E0B',
-      accentMutedHex: '#D97706',
-      borderHex: 'rgba(245, 158, 11, 0.25)',
-      particleHex: '#F59E0B',
-      label: 'Dark Graphite & Warm Amber',
+      bg: '#0A0806',
+      glowPrimary: 'rgba(196, 146, 86, 0.12)',
+      glowSecondary: 'rgba(116, 88, 56, 0.07)',
+      accentHex: '#D4A865',
+      mutedAccentHex: '#947449',
+      particleHex: '#DFB673',
     },
   },
   {
@@ -166,21 +141,17 @@ export const wheelChapters: WheelChapter[] = [
     label: 'The Way I Think',
     headline: "IF I CAN'T FIND WHAT I NEED, I BUILD IT.",
     paragraphs: [
-      "I've always been drawn to the process of creating things.",
-      'A problem becomes a question. A question becomes an experiment. An experiment becomes something real.',
-      "I value curiosity, independent learning, practical problem-solving and the ability to adapt when the original plan doesn't work.",
-      "I don't expect to know everything. I expect myself to keep learning.",
+      'Every build starts as a question: how do you make this clearer, faster or easier for the person using it?',
+      'When an approach falls short, I treat it as feedback rather than friction. Debugging, simplifying an interface, discarding what feels unnecessary — adapting is part of the craft itself.',
+      "I don't assume I already know enough. I assume that given enough focus, I can figure out how to build what's needed next.",
     ],
     palette: {
-      bg: '#0B0712',
-      surface: '#140E1F',
-      glowPrimary: 'rgba(153, 134, 179, 0.18)',
-      glowSecondary: 'rgba(226, 201, 146, 0.10)',
-      accentHex: '#B4A2CC',
-      accentMutedHex: '#E2C992',
-      borderHex: 'rgba(153, 134, 179, 0.30)',
-      particleHex: '#E2C992',
-      label: 'Midnight Violet & Soft Gold',
+      bg: '#08070C',
+      glowPrimary: 'rgba(153, 134, 179, 0.11)',
+      glowSecondary: 'rgba(201, 174, 116, 0.06)',
+      accentHex: '#C7B8DC',
+      mutedAccentHex: '#9C8BB8',
+      particleHex: '#D6BF86',
     },
   },
   {
@@ -189,23 +160,18 @@ export const wheelChapters: WheelChapter[] = [
     label: 'The Next Evolution',
     headline: 'THIS IS NOT MY FINAL FORM.',
     paragraphs: [
-      "I'm still learning, still building and still discovering what I'm capable of creating.",
-      'My ambition is to grow as a software developer, work on meaningful products, collaborate with talented people and turn increasingly ambitious ideas into reality.',
-      "What you've seen is a collection of things I've built so far.",
-      'The next chapter is still being written.',
+      'I am still studying, still shipping, and still expanding how far a single idea can be engineered.',
+      'Looking ahead, I want to collaborate on demanding software products, contribute to thoughtful engineering teams, and continue building digital work that lasts.',
     ],
     highlightQuote: 'THE WHEEL TURNS. I ADAPT. I BUILD. I EVOLVE.',
     isFinalChapter: true,
     palette: {
-      bg: '#030304',
-      surface: '#0C0B08',
-      glowPrimary: 'rgba(234, 179, 8, 0.18)',
-      glowSecondary: 'rgba(194, 168, 120, 0.12)',
-      accentHex: '#EAB308',
-      accentMutedHex: '#DFCA9E',
-      borderHex: 'rgba(234, 179, 8, 0.32)',
-      particleHex: '#FACC15',
-      label: 'Deep Black & Radiant Gold',
+      bg: '#040405',
+      glowPrimary: 'rgba(218, 184, 108, 0.14)',
+      glowSecondary: 'rgba(154, 126, 68, 0.07)',
+      accentHex: '#DFC17B',
+      mutedAccentHex: '#9B8249',
+      particleHex: '#EAD08A',
     },
   },
 ];
