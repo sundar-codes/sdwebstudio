@@ -7,6 +7,9 @@ import { Home } from './pages/Home';
 
 // Lazy-load secondary routes so homepage first paint stays optimal
 const TheWheel = lazy(() => import('./pages/TheWheel').then((m) => ({ default: m.TheWheel })));
+const WheelDesignPreview = lazy(() =>
+  import('./pages/WheelDesignPreview').then((m) => ({ default: m.WheelDesignPreview }))
+);
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
 export const App: React.FC = () => {
@@ -24,6 +27,7 @@ export const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/the-wheel" element={<TheWheel />} />
+            <Route path="/the-wheel/design-preview" element={<WheelDesignPreview />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
