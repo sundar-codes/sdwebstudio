@@ -1,19 +1,28 @@
 export const WHEEL_PALETTE = {
-  deepShadow: '#090C10',
-  deepInk: '#101820',
-  slate: '#263442',
+  deepShadow: '#080B10',
+  deepNavyCharcoal: '#0D131A',
+  coolSlate: '#243242',
   antiqueBrass: '#C5A46B',
-  warmIvory: '#F2EFE8',
-  secondaryText: '#C1C7CE',
+  warmIvory: '#F4F1EA',
+  secondaryText: '#CBD1D9',
 } as const;
 
 export type ChapterTextZone =
   | 'bottom-left'
   | 'center-right'
-  | 'mid-left'
-  | 'upper-right-wide'
+  | 'upper-left-lead'
+  | 'project-showcase'
   | 'bottom-right'
   | 'lower-center';
+
+export interface HeadlineSegment {
+  text: string;
+  tone?: 'ivory' | 'brass' | 'slate-light';
+  italic?: boolean;
+  oversized?: boolean;
+  breakBefore?: boolean;
+  indentClass?: string;
+}
 
 export interface WheelRestingPose {
   x: number;
@@ -32,7 +41,7 @@ export interface WheelSceneAtmosphere {
   keyLightHex: string;
   rimLightHex: string;
   sweepLightHex: string;
-  quietScrimDirection: 'left' | 'right' | 'center';
+  quietScrimDirection: 'left' | 'right' | 'center' | 'top-left';
   ambientImage?: {
     src: string;
     alt: string;
@@ -40,25 +49,31 @@ export interface WheelSceneAtmosphere {
   };
 }
 
-export interface WheelArtifactRef {
+export interface WheelProjectEntry {
+  id: string;
+  number: string;
   title: string;
-  status: 'Live' | 'In Progress' | 'Archived';
-  src: string;
+  status: 'Live' | 'In Progress' | 'Archived Unreal Engine Prototype';
+  description: string;
+  image: string;
+  imageAlt: string;
   url?: string;
+  linkLabel?: string;
 }
 
 export interface WheelChapter {
   index: number;
   number: string;
+  kicker: string;
   shortLabel: string;
-  sceneTitle: string;
-  headline: string;
+  headlinePlain: string;
+  headlineSegments: HeadlineSegment[];
   paragraphs: string[];
   craftGroups?: {
     label: string;
     items: string[];
   }[];
-  artifacts?: WheelArtifactRef[];
+  projectsShowcase?: WheelProjectEntry[];
   actionLinks?: {
     label: string;
     href: string;
@@ -73,26 +88,31 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 0,
     number: '00',
+    kicker: 'Origin',
     shortLabel: 'Origin',
-    sceneTitle: 'Scene 00 — Prologue',
-    headline: 'NOT A STRAIGHT LINE.',
+    headlinePlain: 'Not a straight line.',
+    headlineSegments: [
+      { text: 'Not a ', tone: 'ivory' },
+      { text: 'straight', tone: 'brass', breakBefore: true, indentClass: 'sm:pl-8 md:pl-12', oversized: true },
+      { text: ' line.', tone: 'ivory' },
+    ],
     paragraphs: [
-      'Temporary placeholder text for Chapter 00 — tracing how every build starts from quiet curiosity, unfinished notebooks and learning how systems hold together underneath the interface.',
-      'Before any completed product exists, there is an ongoing discipline of observing what breaks, simplifying what feels heavy, and refining the mechanism one turn at a time.',
+      'Most software rarely starts from a finished blueprint. Before structured builds and shipped interfaces, there was quiet observation — taking things apart to see why they worked and how a rough idea could become reliable.',
+      'What stays constant across every experiment is a willingness to begin before every answer is visible.',
     ],
     textZone: 'bottom-left',
     restingPose: {
-      x: 2.35,
+      x: 2.4,
       y: 0.72,
-      z: 11.4,
-      scale: 0.64,
+      z: 11.8,
+      scale: 0.54,
       rx: 0.14,
-      ry: -0.24,
+      ry: -0.22,
     },
     atmosphere: {
-      bgBase: '#101820',
-      bgSecondary: '#090C10',
-      ambientGlow: 'rgba(242, 239, 232, 0.05)',
+      bgBase: '#0D131A',
+      bgSecondary: '#080B10',
+      ambientGlow: 'rgba(244, 241, 234, 0.045)',
       keyLightHex: '#F2E7CF',
       rimLightHex: '#465B70',
       sweepLightHex: '#C5A46B',
@@ -102,28 +122,33 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 1,
     number: '01',
-    shortLabel: 'Shift',
-    sceneTitle: 'Scene 01 — Direction',
-    headline: 'THE CHAPTER THAT CHANGED DIRECTION.',
+    kicker: 'Redirection',
+    shortLabel: 'Redirection',
+    headlinePlain: 'The chapter that changed direction.',
+    headlineSegments: [
+      { text: 'The chapter that', tone: 'slate-light' },
+      { text: 'changed ', tone: 'ivory', breakBefore: true },
+      { text: 'direction.', tone: 'brass', oversized: true },
+    ],
     paragraphs: [
-      'Temporary placeholder text for Chapter 01 — examining a turning point where expected timelines paused, forcing a sober reassessment of trajectory, focus and craft.',
-      'Rather than framing setbacks as dramatic peaks, the emphasis stays grounded in steady adaptation: learning to continue building with clearer intent.',
+      'A single unexpected year interrupted expected momentum and forced a more honest reassessment of pace, priorities, and intent.',
+      'Moving forward meant trading noise for steady work — returning to the fundamentals, building tangible systems, and letting consistency quietly reshape the path ahead.',
     ],
     textZone: 'center-right',
     restingPose: {
-      x: -2.35,
-      y: 0.78,
-      z: 11.4,
-      scale: 0.62,
+      x: -2.4,
+      y: 0.74,
+      z: 11.8,
+      scale: 0.52,
       rx: 0.1,
-      ry: 0.34,
+      ry: 0.3,
     },
     atmosphere: {
-      bgBase: '#141E28',
-      bgSecondary: '#090C10',
-      ambientGlow: 'rgba(92, 124, 156, 0.10)',
+      bgBase: '#121C27',
+      bgSecondary: '#080B10',
+      ambientGlow: 'rgba(92, 124, 156, 0.09)',
       keyLightHex: '#DCE4EC',
-      rimLightHex: '#263442',
+      rimLightHex: '#243242',
       sweepLightHex: '#C5A46B',
       quietScrimDirection: 'right',
       ambientImage: {
@@ -136,11 +161,16 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 2,
     number: '02',
-    shortLabel: 'Study',
-    sceneTitle: 'Scene 02 — Practice',
-    headline: 'LEARNING NEVER STOPS.',
+    kicker: 'Adaptation',
+    shortLabel: 'Adaptation',
+    headlinePlain: 'Learning never stops.',
+    headlineSegments: [
+      { text: 'Learning ', tone: 'ivory', oversized: true },
+      { text: 'never stops.', tone: 'brass', breakBefore: true, indentClass: 'sm:pl-6 md:pl-10' },
+    ],
     paragraphs: [
-      'Temporary placeholder text for Chapter 02 — approaching unfamiliar documentation, web interfaces and runtime constraints directly through hands-on experimentation.',
+      'The ability to adapt is not about knowing everything. It is about understanding what needs to change when the original approach stops working.',
+      'Unfamiliar runtimes and interfaces become manageable once treated as problems to test directly — inspecting documentation, debugging failure states, and refining until clarity holds.',
     ],
     craftGroups: [
       {
@@ -148,23 +178,23 @@ export const wheelChapters: WheelChapter[] = [
         items: ['HTML', 'CSS', 'TypeScript', 'React', 'Tailwind CSS', 'Firebase', 'Vite', 'Git'],
       },
       {
-        label: 'Ongoing Exploration',
-        items: ['Three.js / R3F', 'Supabase', 'IndexedDB / Dexie', 'Unreal Engine', 'C++'],
+        label: 'Active Practice',
+        items: ['React Three Fiber', 'Three.js', 'Supabase', 'IndexedDB / Dexie', 'Unreal Engine', 'C++'],
       },
     ],
-    textZone: 'mid-left',
+    textZone: 'upper-left-lead',
     restingPose: {
-      x: 2.25,
-      y: 1.0,
-      z: 11.6,
-      scale: 0.58,
-      rx: 0.18,
-      ry: -0.34,
+      x: 2.38,
+      y: 0.25,
+      z: 11.8,
+      scale: 0.52,
+      rx: 0.16,
+      ry: -0.3,
     },
     atmosphere: {
-      bgBase: '#0E1715',
-      bgSecondary: '#090C10',
-      ambientGlow: 'rgba(72, 108, 92, 0.09)',
+      bgBase: '#0E1716',
+      bgSecondary: '#080B10',
+      ambientGlow: 'rgba(72, 108, 92, 0.08)',
       keyLightHex: '#E5DBBE',
       rimLightHex: '#2A4038',
       sweepLightHex: '#C5A46B',
@@ -174,85 +204,123 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 3,
     number: '03',
-    shortLabel: 'Builds',
-    sceneTitle: 'Scene 03 — Execution',
-    headline: 'IDEAS BECOME REAL.',
-    paragraphs: [
-      'Temporary placeholder text for Chapter 03 — translating concepts into shipped storefronts, mobile ordering tools, retail billing workflows and early interactive prototypes.',
+    kicker: 'Selected Work',
+    shortLabel: 'Work',
+    headlinePlain: 'Ideas become real.',
+    headlineSegments: [
+      { text: 'Ideas ', tone: 'ivory' },
+      { text: 'become ', tone: 'slate-light' },
+      { text: 'real.', tone: 'brass', oversized: true },
     ],
-    artifacts: [
+    paragraphs: [
+      'Real constraints turn abstract concepts into durable interfaces — spanning client catalogs, customer ordering apps, retail billing tools, active studio commissions and archived prototypes.',
+    ],
+    projectsShowcase: [
       {
+        id: 'moonovenloops',
+        number: '01',
         title: 'Moonovenloops',
         status: 'Live',
-        src: '/projects/moonwoven.png',
+        description:
+          'An editorial online product catalog for handmade crochet items (Moonwoven Loops), pairing categorized browsing with wishlisting and WhatsApp order enquiries.',
+        image: '/projects/moonwoven.png',
+        imageAlt: 'Moonovenloops live handmade crochet product catalog',
         url: 'https://moonwoven-loops-catlog.pages.dev/',
+        linkLabel: 'Visit Live Site',
       },
       {
+        id: 'raakky-chicken-app-b',
+        number: '02',
         title: 'Raakky Chicken App B',
         status: 'Live',
-        src: '/projects/raakky-app.png',
+        description:
+          'Mobile-first online ordering application built for local fresh meat discovery, product categories, weight options, Firebase authentication and checkout.',
+        image: '/projects/raakky-app.png',
+        imageAlt: 'Raakky Chicken App B mobile ordering storefront',
         url: 'https://raakky-app-b.pages.dev',
+        linkLabel: 'Visit Live App',
       },
       {
+        id: 'sd-pos',
+        number: '03',
         title: 'SD POS',
         status: 'Live',
-        src: '/projects/sd-pos.png',
+        description:
+          'Installable retail point-of-sale and billing system engineered for store counter workflows, bilingual item lookup, offline persistence and PDF billing.',
+        image: '/projects/sd-pos.png',
+        imageAlt: 'SD POS v2.0 Sri Murugan Store portal',
         url: 'https://sd-pos-seven.vercel.app/',
+        linkLabel: 'Visit Live App',
       },
       {
+        id: 'oxygenfilms',
+        number: '04',
         title: 'OxygenFilms',
         status: 'In Progress',
-        src: '/projects/oxygenfilms.png',
+        description:
+          'Wedding photography and cinematography portfolio under active development for a Coimbatore studio, combining full-bleed imagery with collection galleries.',
+        image: '/projects/oxygenfilms.png',
+        imageAlt: 'OxygenFilms photography showcase preview under development',
         url: 'https://oxygen-films.vercel.app/',
+        linkLabel: 'Preview Build',
       },
       {
+        id: 'mourning-estate',
+        number: '05',
         title: 'Mourning Estate',
-        status: 'Archived',
-        src: '/projects/mourning-estate-pause.webp',
+        status: 'Archived Unreal Engine Prototype',
+        description:
+          'An earlier first-person Unreal Engine experiment exploring misty outdoor terrain and a custom pause menu interface. No playable build remains.',
+        image: '/projects/mourning-estate-lake.webp',
+        imageAlt: 'Mourning Estate archived Unreal Engine misty lake environment study',
       },
     ],
-    textZone: 'upper-right-wide',
+    textZone: 'project-showcase',
     restingPose: {
-      x: -2.55,
-      y: 1.38,
-      z: 11.8,
-      scale: 0.52,
+      x: 2.65,
+      y: 1.56,
+      z: 12.1,
+      scale: 0.43,
       rx: 0.14,
-      ry: 0.25,
+      ry: -0.22,
     },
     atmosphere: {
-      bgBase: '#13161A',
-      bgSecondary: '#090C10',
-      ambientGlow: 'rgba(197, 152, 92, 0.08)',
+      bgBase: '#12151B',
+      bgSecondary: '#080B10',
+      ambientGlow: 'rgba(197, 154, 96, 0.07)',
       keyLightHex: '#EADDC4',
-      rimLightHex: '#3B362E',
+      rimLightHex: '#333844',
       sweepLightHex: '#D8B77C',
-      quietScrimDirection: 'right',
+      quietScrimDirection: 'top-left',
     },
   },
   {
     index: 4,
     number: '04',
-    shortLabel: 'Method',
-    sceneTitle: 'Scene 04 — Adaptation',
-    headline: 'ADAPTATION IS A PRACTICE.',
+    kicker: 'Practice',
+    shortLabel: 'Practice',
+    headlinePlain: 'Adaptation is a practice.',
+    headlineSegments: [
+      { text: 'Adaptation', tone: 'ivory', oversized: true },
+      { text: 'is a practice.', tone: 'brass', breakBefore: true, indentClass: 'sm:pl-8 md:pl-12' },
+    ],
     paragraphs: [
-      'Temporary placeholder text for Chapter 04 — refining performance budgets, questioning busy interfaces, and adjusting architecture whenever an earlier approach falls short.',
-      'Discipline lives in small revisions: removing friction, protecting clarity, and letting real constraints shape stronger engineering.',
+      'Craft matures in quiet revisions. Frame budgets expose unnecessary render loops; narrow mobile screens reveal wherever visual hierarchy depended on excess space.',
+      'What survives real testing grows sharper and lighter. Everything extraneous gets edited out.',
     ],
     textZone: 'bottom-right',
     restingPose: {
-      x: -2.3,
-      y: 0.25,
-      z: 11.4,
-      scale: 0.62,
+      x: -2.35,
+      y: 0.35,
+      z: 11.8,
+      scale: 0.52,
       rx: 0.08,
       ry: 0.26,
     },
     atmosphere: {
-      bgBase: '#121523',
-      bgSecondary: '#090C10',
-      ambientGlow: 'rgba(104, 114, 174, 0.09)',
+      bgBase: '#111523',
+      bgSecondary: '#080B10',
+      ambientGlow: 'rgba(104, 114, 174, 0.08)',
       keyLightHex: '#E7E4DC',
       rimLightHex: '#2E3454',
       sweepLightHex: '#C5A46B',
@@ -262,11 +330,15 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 5,
     number: '05',
+    kicker: 'Continuation',
     shortLabel: 'Horizon',
-    sceneTitle: 'Scene 05 — Continuation',
-    headline: 'STILL IN MOTION.',
+    headlinePlain: 'Still becoming.',
+    headlineSegments: [
+      { text: 'Still ', tone: 'ivory' },
+      { text: 'becoming.', tone: 'brass', oversized: true },
+    ],
     paragraphs: [
-      'Temporary placeholder text for Chapter 05 — looking toward the builds still ahead, collaborating on thoughtful products, and treating mastery as a continuous turn of the wheel.',
+      'What exists so far is only the current turning of a longer discipline — continuing to study deeper systems, build thoughtful web experiences, and collaborate on work that holds up.',
     ],
     actionLinks: [
       { label: 'GitHub', href: 'https://github.com/sundar-codes', external: true },
@@ -277,20 +349,20 @@ export const wheelChapters: WheelChapter[] = [
     textZone: 'lower-center',
     restingPose: {
       x: 0,
-      y: 1.52,
-      z: 11.6,
-      scale: 0.56,
+      y: 1.56,
+      z: 12.0,
+      scale: 0.46,
       rx: 0.06,
       ry: -0.06,
     },
     atmosphere: {
-      bgBase: '#0C1117',
-      bgSecondary: '#090C10',
-      ambientGlow: 'rgba(197, 164, 107, 0.09)',
+      bgBase: '#0B1016',
+      bgSecondary: '#080B10',
+      ambientGlow: 'rgba(197, 164, 107, 0.08)',
       horizonGlow:
-        'linear-gradient(to top, rgba(197, 164, 107, 0.11) 0%, rgba(197, 164, 107, 0.03) 35%, transparent 100%)',
+        'linear-gradient(to top, rgba(197, 164, 107, 0.1) 0%, rgba(197, 164, 107, 0.025) 35%, transparent 100%)',
       keyLightHex: '#F3DFB4',
-      rimLightHex: '#263442',
+      rimLightHex: '#243242',
       sweepLightHex: '#DFBE7E',
       quietScrimDirection: 'center',
     },

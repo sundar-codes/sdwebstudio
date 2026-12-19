@@ -15,6 +15,9 @@ export type WheelTransitionPhase = 'resting' | 'activating' | 'settling';
 interface WheelStageR3FProps {
   chapter: WheelChapter;
   capabilities: RenderCapabilities;
+  phase?: WheelTransitionPhase;
+  highlighted?: boolean;
+  mobileScrolledFade?: boolean;
   modelUrl?: string;
   onPhaseChange?: (phase: WheelTransitionPhase) => void;
   onTurnStart?: () => void;
@@ -54,9 +57,14 @@ const StudioLightingEnv: React.FC<{ enabled: boolean }> = ({ enabled }) => {
     scene.environment = target.texture;
     room.dispose();
     pmrem.dispose();
+
     invalidate();
+    const rafId = requestAnimationFrame(() => invalidate());
+    const timerId = window.setTimeout(() => invalidate(), 80);
 
     return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
       scene.environment = null;
       target.dispose();
     };
@@ -68,6 +76,7 @@ const StudioLightingEnv: React.FC<{ enabled: boolean }> = ({ enabled }) => {
 interface MechanismSceneProps {
   chapter: WheelChapter;
   capabilities: RenderCapabilities;
+  highlighted?: boolean;
   modelUrl?: string;
   stageRef: React.RefObject<HTMLDivElement | null>;
   onPhaseChange?: (phase: WheelTransitionPhase) => void;
@@ -82,6 +91,7 @@ const CAMERA_FOV_DEG = 34;
 const MechanismScene: React.FC<MechanismSceneProps> = ({
   chapter,
   capabilities,
+  highlighted = false,
   modelUrl,
   stageRef,
   onPhaseChange,
@@ -97,7 +107,12 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
     const el = stageRef.current;
     if (el) {
       el.dataset.renderFrames = String(renderFrameCountRef.current);
-      el.dataset.drawCalls = String(state.gl.info.render.calls);
+      // Read draw calls after R3F completes gl.render(scene, camera) at the end of this frame tick
+      queueMicrotask(() => {
+        if (stageRef.current) {
+          stageRef.current.dataset.drawCalls = String(state.gl.info.render.calls);
+        }
+      });
     }
   });
 
@@ -132,9 +147,9 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
     const visibleHeight = vHalf * 2;
 
     if (isMobile) {
-      // Strictly keep mobile resting wheel ~158px centered at y=144px inside sky zone (well above y=248px story start)
-      const targetPx = w < 380 ? 152 : 164;
-      const centerYPx = 142;
+      // Strictly keep mobile resting wheel ~144-154px centered in open top zone away from typography
+      const targetPx = w < 380 ? 142 : 152;
+      const centerYPx = 132;
       const restingScale = ((targetPx / h) * visibleHeight) / WHEEL_LOCAL_DIAMETER;
       const worldY = ((h / 2 - centerYPx) / h) * visibleHeight;
       return {
@@ -142,7 +157,7 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
         y: worldY,
         z: zDist,
         scale: restingScale,
-        activeScale: restingScale * 1.15,
+        activeScale: restingScale * 1.12,
         activeX: 0,
         activeY: worldY,
         rx: 0.12,
@@ -151,8 +166,8 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
     }
 
     if (isTablet) {
-      const targetPx = 198;
-      const centerYPx = 165;
+      const targetPx = 186;
+      const centerYPx = 154;
       const restingScale = ((targetPx / h) * visibleHeight) / WHEEL_LOCAL_DIAMETER;
       const worldY = ((h / 2 - centerYPx) / h) * visibleHeight;
       return {
@@ -160,9 +175,9 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
         y: worldY,
         z: 11.8,
         scale: restingScale,
-        activeScale: restingScale * 1.24,
+        activeScale: restingScale * 1.18,
         activeX: 0,
-        activeY: worldY * 0.6,
+        activeY: worldY * 0.72,
         rx: 0.12,
         ry: -0.1,
       };
@@ -173,13 +188,25 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
       y: chapter.restingPose.y,
       z: chapter.restingPose.z,
       scale: chapter.restingPose.scale,
-      activeScale: 0.88,
-      activeX: chapter.restingPose.x * 0.38,
-      activeY: 0.12,
+      activeScale: Math.min(chapter.restingPose.scale * 1.34, 0.72),
+      activeX: chapter.restingPose.x * 0.48,
+      activeY: chapter.restingPose.y * 0.48 + 0.08,
       rx: chapter.restingPose.rx,
       ry: chapter.restingPose.ry,
     };
   }, [size.width, size.height, chapter.restingPose]);
+
+  // Stable mount-only transform tuples so R3F never overrides GSAP tweens on re-renders
+  const initialMountPose = useMemo(
+    () => ({
+      position: [targetTransform.x, targetTransform.y, 0] as [number, number, number],
+      scale: targetTransform.scale,
+      rotation: [targetTransform.rx, targetTransform.ry, 0] as [number, number, number],
+      pivotRotation: [0, 0, -(chapter.index * (Math.PI / 4))] as [number, number, number],
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   // 3-draw-call merged Mahoraga Dharma wheel geometry & brushed-metal bump texture
   const wheelAssets = useMemo(() => {
@@ -222,8 +249,9 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
     };
   }, [capabilities.meshQuality, capabilities.enableEnvMap]);
 
-  // Dispose merged GPU buffers & textures cleanly
+  // Dispose merged GPU buffers & textures cleanly (and mark texture dirty on StrictMode remount)
   useEffect(() => {
+    wheelAssets.bumpMap.needsUpdate = true;
     return () => {
       wheelAssets.primaryBrassGeo.dispose();
       wheelAssets.highlightBrassGeo.dispose();
@@ -330,8 +358,9 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
       holder.rotation.set(targetTransform.rx, targetTransform.ry, 0);
       pivot.rotation.z = -(chapter.index * (Math.PI / 4));
       invalidate();
+      const rafId = requestAnimationFrame(() => invalidate());
       onRenderFrameRef.current?.();
-      return;
+      return () => cancelAnimationFrame(rafId);
     }
 
     if (prevChapterIdxRef.current === chapter.index && !timelineRef.current?.isActive()) {
@@ -340,16 +369,27 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
       holder.rotation.set(targetTransform.rx, targetTransform.ry, 0);
       invalidate();
       onRenderFrameRef.current?.();
+      const rafId = requestAnimationFrame(() => {
+        camera.position.z = latestTransformRef.current.z;
+        camera.updateProjectionMatrix();
+        invalidate();
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [camera, chapter.index, targetTransform, invalidate]);
 
-  // Update chapter light grading without interfering with rotation timeline
+  // Gentle highlight sheen response when user hovers rotation controls (1 demand frame)
   useEffect(() => {
     keyLightRef.current?.color.set(chapter.atmosphere.keyLightHex);
     rimLightRef.current?.color.set(chapter.atmosphere.rimLightHex);
-    sweepLightRef.current?.color.set(chapter.atmosphere.sweepLightHex);
+    if (sweepLightRef.current) {
+      sweepLightRef.current.color.set(chapter.atmosphere.sweepLightHex);
+      if (!timelineRef.current?.isActive()) {
+        sweepLightRef.current.intensity = highlighted ? 0.9 : 0.15;
+      }
+    }
     invalidate();
-  }, [chapter.atmosphere, invalidate]);
+  }, [chapter.atmosphere, highlighted, invalidate]);
 
   // State Machine: STATE A (RESTING) -> STATE B (ACTIVATING) -> STATE C (SETTLING) -> STATE A (RESTING)
   useEffect(() => {
@@ -557,8 +597,13 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
         color={chapter.atmosphere.sweepLightHex}
       />
 
-      <group ref={holderGroupRef}>
-        <group ref={pivotGroupRef}>
+      <group
+        ref={holderGroupRef}
+        position={initialMountPose.position}
+        scale={initialMountPose.scale}
+        rotation={initialMountPose.rotation}
+      >
+        <group ref={pivotGroupRef} rotation={initialMountPose.pivotRotation}>
           {customGltfScene ? (
             <primitive object={customGltfScene} />
           ) : (
@@ -617,6 +662,9 @@ const StaticWheelFallback: React.FC<{ chapterNumber: string; isMobile: boolean }
 export const WheelStageR3F: React.FC<WheelStageR3FProps> = ({
   chapter,
   capabilities,
+  phase = 'resting',
+  highlighted,
+  mobileScrolledFade = false,
   modelUrl,
   onPhaseChange,
   onTurnStart,
@@ -642,22 +690,32 @@ export const WheelStageR3F: React.FC<WheelStageR3FProps> = ({
       data-quality={capabilities.tier}
       data-max-dpr={String(capabilities.maxDpr)}
       data-shadows={String(capabilities.enableShadows)}
-      className="fixed inset-0 z-10 pointer-events-none select-none"
+      data-phase={phase}
+      className={`fixed inset-0 z-10 pointer-events-none select-none transition-opacity duration-300 ${
+        mobileScrolledFade ? 'opacity-0 md:opacity-100' : 'opacity-100'
+      }`}
       aria-hidden="true"
     >
       <Canvas
         frameloop="demand"
         dpr={[1, capabilities.maxDpr]}
         shadows={capabilities.enableShadows}
-        camera={{ fov: CAMERA_FOV_DEG, near: 0.1, far: 60, position: [0, 0, 12] }}
+        camera={{
+          fov: CAMERA_FOV_DEG,
+          near: 0.1,
+          far: 60,
+          position: [0, 0, capabilities.isMobileViewport ? 12.2 : chapter.restingPose.z],
+        }}
         gl={{
           antialias: capabilities.tier !== 'low',
           alpha: true,
+          preserveDrawingBuffer: true,
           powerPreference: capabilities.tier === 'low' ? 'low-power' : 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
         }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, invalidate }) => {
+          invalidate();
           gl.domElement.addEventListener(
             'webglcontextlost',
             (e) => {
@@ -671,6 +729,7 @@ export const WheelStageR3F: React.FC<WheelStageR3FProps> = ({
         <MechanismScene
           chapter={chapter}
           capabilities={capabilities}
+          highlighted={highlighted}
           modelUrl={modelUrl}
           stageRef={stageRef}
           onPhaseChange={onPhaseChange}

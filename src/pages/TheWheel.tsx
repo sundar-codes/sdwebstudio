@@ -1,6 +1,4 @@
 import React, {
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useRef,
@@ -14,20 +12,20 @@ import { WebGLErrorBoundary } from '../components/wheel/WebGLErrorBoundary';
 import { Logo } from '../components/Logo';
 import { evaluateRenderCapabilities, RenderCapabilities } from '../utils/deviceTier';
 import { playWheelTurnSound, playWheelLockSound } from '../utils/wheelAudio';
-import type { WheelTransitionPhase } from '../components/wheel/WheelStageR3F';
+import { WheelStageR3F, type WheelTransitionPhase } from '../components/wheel/WheelStageR3F';
 
-// Lazy-load heavy 3D R3F scene chunk only when /the-wheel mounts
-const WheelStageR3F = lazy(() =>
-  import('../components/wheel/WheelStageR3F').then((m) => ({
-    default: m.WheelStageR3F,
-  }))
-);
+const WHEEL_PRELOAD_FONTS = [
+  '/fonts/ClashDisplay-Variable.woff2',
+  '/fonts/Satoshi-Variable.woff2',
+  '/fonts/IBMPlexMono-400.woff2',
+];
 
 export const TheWheel: React.FC = () => {
   const [chapterIndex, setChapterIndex] = useState(0);
-  // Phase 9: Audio is strictly opt-in (starts muted until explicitly enabled by user)
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [phase, setPhase] = useState<WheelTransitionPhase>('resting');
+  const [wheelHighlighted, setWheelHighlighted] = useState(false);
+  const [isMobileScrolled, setIsMobileScrolled] = useState(false);
   const [capabilities, setCapabilities] = useState<RenderCapabilities>(() =>
     evaluateRenderCapabilities()
   );
@@ -36,16 +34,49 @@ export const TheWheel: React.FC = () => {
   const activeChapter = wheelChapters[chapterIndex];
   const { atmosphere } = activeChapter;
 
-  // Track viewport resizes cleanly across mobile, tablet and desktop tiers
+  // Preload self-hosted WOFF2 fonts dynamically only on /the-wheel to protect homepage first paint
+  useEffect(() => {
+    const addedLinks: HTMLLinkElement[] = [];
+    for (const href of WHEEL_PRELOAD_FONTS) {
+      if (!document.head.querySelector(`link[rel="preload"][href="${href}"]`)) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'font';
+        link.type = 'font/woff2';
+        link.crossOrigin = 'anonymous';
+        link.href = href;
+        document.head.appendChild(link);
+        addedLinks.push(link);
+      }
+    }
+    return () => {
+      addedLinks.forEach((l) => l.remove());
+    };
+  }, []);
+
   useEffect(() => {
     const onResize = () => {
       setCapabilities(evaluateRenderCapabilities(window.innerWidth));
     };
+    const onScroll = () => {
+      setIsMobileScrolled(window.scrollY > 48);
+    };
     window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
-  // Dedicated SEO page title & meta description
+  // Return cleanly to top of chapter headline on mobile/scrollable scenes when turning the wheel
+  useEffect(() => {
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      setIsMobileScrolled(false);
+    }
+  }, [chapterIndex]);
+
   useEffect(() => {
     const prevTitle = document.title;
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -55,7 +86,7 @@ export const TheWheel: React.FC = () => {
     if (metaDesc) {
       metaDesc.setAttribute(
         'content',
-        'The Wheel — a responsive, performance-engineered 3D interactive storytelling experience by SD Web Studio.'
+        'The Wheel — an interactive six-chapter documentary on adaptation and web craftsmanship by SD Web Studio.'
       );
     }
 
@@ -83,7 +114,6 @@ export const TheWheel: React.FC = () => {
     setChapterIndex((current) => (current > 0 ? current - 1 : current));
   }, []);
 
-  // Accessible keyboard arrows (no noisy hint text rendered in UI)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
@@ -101,7 +131,6 @@ export const TheWheel: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleTurnNext, handleTurnPrev]);
 
-  // Safe touch swipe navigation: fires only on intentional horizontal swipes so normal scroll never breaks
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -127,29 +156,34 @@ export const TheWheel: React.FC = () => {
     playWheelLockSound(!audioEnabled);
   }, [audioEnabled]);
 
-  // Quiet shadow gradient scrim keeping typography legible against surrounding light/atmosphere
   const desktopScrimGradient = (() => {
     const base = atmosphere.bgBase;
     if (atmosphere.quietScrimDirection === 'left') {
-      return `linear-gradient(90deg, ${base}e8 0%, ${base}a6 42%, transparent 78%)`;
+      return `linear-gradient(90deg, ${base}eb 0%, ${base}b3 46%, transparent 80%)`;
     }
     if (atmosphere.quietScrimDirection === 'right') {
-      return `linear-gradient(270deg, ${base}e8 0%, ${base}a6 42%, transparent 78%)`;
+      return `linear-gradient(270deg, ${base}eb 0%, ${base}b3 46%, transparent 80%)`;
     }
-    return `linear-gradient(to top, ${base}f0 10%, ${base}8c 48%, transparent 82%)`;
+    if (atmosphere.quietScrimDirection === 'top-left') {
+      // Protect top-left chapter typography & lower cards while keeping upper-right wheel completely open
+      return `radial-gradient(ellipse 46% 42% at 75% 24%, transparent 0%, transparent 46%, ${base}cc 82%, ${base}f0 100%)`;
+    }
+    return `linear-gradient(to top, ${base}f2 10%, ${base}99 48%, transparent 84%)`;
   })();
+
+  const progressFraction = ((chapterIndex + 1) / wheelChapters.length) * 100;
 
   return (
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="min-h-[100dvh] flex flex-col relative overflow-x-clip transition-colors duration-700"
+      className="min-h-[100dvh] flex flex-col relative overflow-x-clip font-satoshi transition-colors duration-700"
       style={{
         backgroundColor: atmosphere.bgBase,
         color: WHEEL_PALETTE.warmIvory,
       }}
     >
-      {/* LAYER 0: Deep Environmental Lighting Grading (No heavy full-screen CSS filters) */}
+      {/* Environmental Atmospheric Depth */}
       <div
         className="fixed inset-0 pointer-events-none z-0 transition-opacity duration-700"
         style={{
@@ -158,7 +192,7 @@ export const TheWheel: React.FC = () => {
         aria-hidden="true"
       />
 
-      {/* Optional Subtle Environmental Backdrop Study (Chapter 01 sky mist) */}
+      {/* Chapter 01 Subtle Distant Mist Image */}
       {atmosphere.ambientImage && (
         <div
           className="fixed inset-0 pointer-events-none z-0 opacity-[0.14] transition-opacity duration-700"
@@ -179,10 +213,10 @@ export const TheWheel: React.FC = () => {
         </div>
       )}
 
-      {/* Chapter 05 Controlled Golden Horizon */}
+      {/* Chapter 05 Controlled Horizon */}
       {atmosphere.horizonGlow && (
         <div
-          className="fixed inset-x-0 bottom-0 h-[34vh] pointer-events-none z-0 transition-opacity duration-700"
+          className="fixed inset-x-0 bottom-0 h-[32vh] pointer-events-none z-0 transition-opacity duration-700"
           style={{ background: atmosphere.horizonGlow }}
           aria-hidden="true"
         >
@@ -190,31 +224,34 @@ export const TheWheel: React.FC = () => {
         </div>
       )}
 
-      {/* LAYER 1: SINGLE DEMAND-RENDERED R3F 3D WHEEL STAGE */}
+      {/* Single Demand-Rendered R3F 3D Wheel Stage */}
       <WebGLErrorBoundary
         fallback={
           <div
-            className="fixed inset-x-0 top-[76px] md:top-1/2 md:-translate-y-1/2 flex justify-center pointer-events-none z-10"
+            className="fixed inset-x-0 top-[70px] md:top-1/2 md:-translate-y-1/2 flex justify-center pointer-events-none z-10"
             aria-hidden="true"
           >
             <div className="w-36 h-36 rounded-full border border-[#C5A46B]/30 flex items-center justify-center">
-              <span className="font-serif text-lg text-[#C5A46B]">{activeChapter.number}</span>
+              <span className="font-ibm-mono text-base text-[#C5A46B]">
+                {activeChapter.number}
+              </span>
             </div>
           </div>
         }
       >
-        <Suspense fallback={null}>
-          <WheelStageR3F
-            chapter={activeChapter}
-            capabilities={capabilities}
-            onPhaseChange={setPhase}
-            onTurnStart={handleTurnStart}
-            onTurnComplete={handleTurnComplete}
-          />
-        </Suspense>
+        <WheelStageR3F
+          chapter={activeChapter}
+          capabilities={capabilities}
+          phase={phase}
+          highlighted={wheelHighlighted}
+          mobileScrolledFade={isMobileScrolled}
+          onPhaseChange={setPhase}
+          onTurnStart={handleTurnStart}
+          onTurnComplete={handleTurnComplete}
+        />
       </WebGLErrorBoundary>
 
-      {/* LAYER 1.5: Quiet Text Zone Scrim (separates story foreground from any wheel/environment glow) */}
+      {/* Quiet Contrast Scrims */}
       <div
         className="fixed inset-0 pointer-events-none z-[15] hidden md:block transition-all duration-700"
         style={{ background: desktopScrimGradient }}
@@ -223,16 +260,16 @@ export const TheWheel: React.FC = () => {
       <div
         className="fixed inset-0 pointer-events-none z-[15] md:hidden transition-all duration-700"
         style={{
-          background: `linear-gradient(to bottom, transparent 0%, transparent 180px, ${atmosphere.bgBase}d8 228px, ${atmosphere.bgBase}f5 300px)`,
+          background: `linear-gradient(to bottom, transparent 0%, transparent 172px, ${atmosphere.bgBase}db 218px, ${atmosphere.bgBase}f7 290px)`,
         }}
         aria-hidden="true"
       />
 
-      {/* Minimal Top Navigation Bar */}
-      <header className="fixed top-0 inset-x-0 z-30 h-14 px-5 sm:px-8 md:px-12 flex items-center justify-between">
+      {/* Safe-area-aware Minimal Top Bar */}
+      <header className="fixed top-0 inset-x-0 z-30 pt-[env(safe-area-inset-top)] px-5 sm:px-8 md:px-12 h-14 flex items-center justify-between">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-xs font-sans tracking-[0.16em] uppercase hover:text-[#F2EFE8] transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] pr-2 font-satoshi text-[13px] tracking-[0.04em] hover:text-[#F4F1EA] transition-colors"
           style={{ color: WHEEL_PALETTE.secondaryText }}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -247,32 +284,26 @@ export const TheWheel: React.FC = () => {
           <Logo size="sm" showText={false} />
         </Link>
 
-        {/* Opt-in Mechanical Audio Toggle (44x44 min touch target) */}
         <button
           type="button"
           onClick={() => setAudioEnabled((prev) => !prev)}
           aria-pressed={audioEnabled}
           aria-label={audioEnabled ? 'Disable mechanical audio' : 'Enable mechanical audio'}
-          className="inline-flex items-center gap-1.5 min-h-[44px] pl-2 text-xs font-sans tracking-[0.14em] uppercase transition-colors hover:text-[#F2EFE8]"
+          className="inline-flex items-center gap-1.5 min-h-[44px] pl-2 font-ibm-mono text-[11px] tracking-[0.12em] uppercase transition-colors hover:text-[#F4F1EA]"
           style={{
             color: audioEnabled ? WHEEL_PALETTE.antiqueBrass : WHEEL_PALETTE.secondaryText,
           }}
         >
-          {audioEnabled ? (
-            <Volume2 className="w-4 h-4" />
-          ) : (
-            <VolumeX className="w-4 h-4" />
-          )}
+          {audioEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           <span className="hidden sm:inline">{audioEnabled ? 'Sound On' : 'Sound Off'}</span>
         </button>
       </header>
 
-      {/* Screen reader live chapter announcement */}
       <div className="sr-only" aria-live="polite">
-        {`Chapter ${activeChapter.number} of 05: ${activeChapter.headline}`}
+        {`Chapter ${activeChapter.number} of 05: ${activeChapter.headlinePlain}`}
       </div>
 
-      {/* LAYER 2: Primary Story Foreground */}
+      {/* Foreground Narrative + Safe-Area Bottom Navigation */}
       <main className="relative z-20 flex-1 flex flex-col">
         <ChapterView
           chapter={activeChapter}
@@ -280,19 +311,18 @@ export const TheWheel: React.FC = () => {
           prefersReducedMotion={capabilities.prefersReducedMotion}
         />
 
-        {/* Bottom Interactive Controls & Non-Colour Chapter Progression */}
-        <div className="relative z-20 w-full max-w-[1320px] mx-auto px-5 sm:px-8 md:px-12 pb-6 sm:pb-8 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          {/* Primary Wheel Rotation Action */}
-          <div className="flex items-center gap-5">
+        <footer className="relative z-20 w-full max-w-[1320px] mx-auto px-5 sm:px-8 md:px-12 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Interactive Controls with Subtle Highlight & Underline Micro-Interactions */}
+          <div className="flex items-center gap-6">
             {chapterIndex > 0 && (
               <button
                 type="button"
                 onClick={handleTurnPrev}
                 aria-label="Return to previous chapter"
-                className="inline-flex items-center gap-1 min-h-[44px] pr-2 font-sans text-xs tracking-[0.18em] uppercase hover:text-[#F2EFE8] transition-colors"
+                className="group inline-flex items-center gap-1.5 min-h-[44px] pr-2 font-satoshi text-sm hover:text-[#F4F1EA] transition-colors"
                 style={{ color: WHEEL_PALETTE.secondaryText }}
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
                 <span>Previous</span>
               </button>
             )}
@@ -300,28 +330,45 @@ export const TheWheel: React.FC = () => {
             <button
               type="button"
               onClick={handleTurnNext}
-              className="inline-flex items-center gap-2 min-h-[44px] font-sans text-xs sm:text-[13px] tracking-[0.22em] uppercase font-semibold border-b border-[#C5A46B] pb-0.5 hover:opacity-90 transition-opacity"
+              onMouseEnter={() => setWheelHighlighted(true)}
+              onMouseLeave={() => setWheelHighlighted(false)}
+              onFocus={() => setWheelHighlighted(true)}
+              onBlur={() => setWheelHighlighted(false)}
+              className="group inline-flex items-center gap-2 min-h-[44px] font-satoshi text-[15px] font-medium border-b border-[#C5A46B]/80 hover:border-[#F4F1EA] pb-0.5 transition-colors duration-300"
               style={{ color: WHEEL_PALETTE.warmIvory }}
             >
               <span>
                 {chapterIndex < wheelChapters.length - 1
-                  ? 'Turn the Wheel →'
-                  : 'Turn Again (Restart) →'}
+                  ? 'Turn the wheel →'
+                  : 'Turn again →'}
               </span>
             </button>
           </div>
 
-          {/* Non-Colour Accessible Chapter Progress Indicator */}
+          {/* Smooth Animated Chapter Progress Track */}
           <nav
             aria-label="Chapters"
-            className="flex items-center justify-between sm:justify-end gap-4"
+            className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5"
           >
-            <span
-              className="font-sans text-xs tracking-[0.18em] uppercase"
-              style={{ color: WHEEL_PALETTE.secondaryText }}
-            >
-              {activeChapter.number} / 0{wheelChapters.length - 1} · {activeChapter.shortLabel}
-            </span>
+            <div className="flex items-center gap-3">
+              <span
+                className="font-ibm-mono text-[11px] tracking-[0.14em] uppercase"
+                style={{ color: WHEEL_PALETTE.secondaryText }}
+              >
+                {activeChapter.number} / 0{wheelChapters.length - 1} · {activeChapter.shortLabel}
+              </span>
+
+              {/* Continuous progress rail animation */}
+              <div
+                className="w-16 h-[2px] bg-[#CBD1D9]/20 overflow-hidden"
+                aria-hidden="true"
+              >
+                <div
+                  className="h-full bg-[#C5A46B] transition-all duration-500 ease-out"
+                  style={{ width: `${progressFraction}%` }}
+                />
+              </div>
+            </div>
 
             <div className="flex items-center gap-1.5">
               {wheelChapters.map((chap, idx) => {
@@ -331,15 +378,15 @@ export const TheWheel: React.FC = () => {
                     key={chap.index}
                     type="button"
                     onClick={() => goToChapter(idx)}
-                    aria-label={`Jump to chapter ${chap.number}: ${chap.headline}`}
+                    aria-label={`Chapter ${chap.number}: ${chap.headlinePlain}`}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className="min-h-[44px] min-w-[20px] flex items-center justify-center group"
+                    className="min-h-[44px] min-w-[24px] flex items-center justify-center group"
                   >
                     <span
                       className={`block transition-all duration-300 ${
                         isCurrent
                           ? 'w-6 h-[3px] bg-[#C5A46B]'
-                          : 'w-2.5 h-[2px] bg-[#C1C7CE]/45 group-hover:bg-[#F2EFE8]'
+                          : 'w-2.5 h-[2px] bg-[#CBD1D9]/45 group-hover:bg-[#F4F1EA]'
                       }`}
                     />
                   </button>
@@ -347,7 +394,7 @@ export const TheWheel: React.FC = () => {
               })}
             </div>
           </nav>
-        </div>
+        </footer>
       </main>
     </div>
   );

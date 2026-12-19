@@ -55,7 +55,7 @@ export function evaluateRenderCapabilities(viewportWidth?: number): RenderCapabi
     tier = 'balanced';
   }
 
-  const maxDpr = tier === 'low' ? 1.0 : tier === 'balanced' ? 1.35 : 1.75;
+  const maxDpr = tier === 'low' ? 1.0 : tier === 'balanced' ? 1.25 : 1.5;
 
   return {
     tier,
@@ -63,7 +63,8 @@ export function evaluateRenderCapabilities(viewportWidth?: number): RenderCapabi
     webglSupported,
     prefersReducedMotion,
     maxDpr,
-    enableShadows: tier === 'high' && !isMobileViewport,
+    // Floating sculpture in dark space has no shadow-receiving floor plane; skip costly real-time shadow maps
+    enableShadows: false,
     enableEnvMap: tier !== 'low',
     meshQuality: isMobileViewport || tier === 'low' ? 'mobile' : 'desktop',
   };
