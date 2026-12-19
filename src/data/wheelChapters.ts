@@ -1,184 +1,298 @@
-export interface WheelSkillGroup {
-  category: string;
-  items: {
-    name: string;
-    tier: 'practical' | 'learning';
-  }[];
+export const WHEEL_PALETTE = {
+  deepShadow: '#090C10',
+  deepInk: '#101820',
+  slate: '#263442',
+  antiqueBrass: '#C5A46B',
+  warmIvory: '#F2EFE8',
+  secondaryText: '#C1C7CE',
+} as const;
+
+export type ChapterTextZone =
+  | 'bottom-left'
+  | 'center-right'
+  | 'mid-left'
+  | 'upper-right-wide'
+  | 'bottom-right'
+  | 'lower-center';
+
+export interface WheelRestingPose {
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
+  rx: number;
+  ry: number;
 }
 
-export interface WheelChapterPalette {
-  bg: string;
-  glowPrimary: string;
-  glowSecondary: string;
-  accentHex: string;
-  mutedAccentHex: string;
-  particleHex: string;
+export interface WheelSceneAtmosphere {
+  bgBase: string;
+  bgSecondary: string;
+  ambientGlow: string;
+  horizonGlow?: string;
+  keyLightHex: string;
+  rimLightHex: string;
+  sweepLightHex: string;
+  quietScrimDirection: 'left' | 'right' | 'center';
+  ambientImage?: {
+    src: string;
+    alt: string;
+    positionClass: string;
+  };
+}
+
+export interface WheelArtifactRef {
+  title: string;
+  status: 'Live' | 'In Progress' | 'Archived';
+  src: string;
+  url?: string;
 }
 
 export interface WheelChapter {
-  id: string;
+  index: number;
   number: string;
-  label: string;
+  shortLabel: string;
+  sceneTitle: string;
   headline: string;
   paragraphs: string[];
-  highlightQuote?: string;
-  palette: WheelChapterPalette;
-  showSkills?: boolean;
-  showProjects?: boolean;
-  isFinalChapter?: boolean;
+  craftGroups?: {
+    label: string;
+    items: string[];
+  }[];
+  artifacts?: WheelArtifactRef[];
+  actionLinks?: {
+    label: string;
+    href: string;
+    external?: boolean;
+  }[];
+  textZone: ChapterTextZone;
+  restingPose: WheelRestingPose;
+  atmosphere: WheelSceneAtmosphere;
 }
-
-export const wheelSkillGroups: WheelSkillGroup[] = [
-  {
-    category: 'Practical Project Experience',
-    items: [
-      { name: 'HTML', tier: 'practical' },
-      { name: 'CSS', tier: 'practical' },
-      { name: 'JavaScript', tier: 'practical' },
-      { name: 'TypeScript', tier: 'practical' },
-      { name: 'React', tier: 'practical' },
-      { name: 'Tailwind CSS', tier: 'practical' },
-      { name: 'Firebase', tier: 'practical' },
-      { name: 'Vite', tier: 'practical' },
-      { name: 'Git & GitHub', tier: 'practical' },
-    ],
-  },
-  {
-    category: 'Exploring & Expanding',
-    items: [
-      { name: 'Supabase', tier: 'learning' },
-      { name: 'IndexedDB / Dexie', tier: 'learning' },
-      { name: 'PostgreSQL fundamentals', tier: 'learning' },
-      { name: 'Framer Motion & GSAP', tier: 'learning' },
-      { name: 'Three.js / WebGL', tier: 'learning' },
-      { name: 'Unreal Engine', tier: 'learning' },
-      { name: 'C++', tier: 'learning' },
-    ],
-  },
-];
 
 export const wheelChapters: WheelChapter[] = [
   {
-    id: 'the-beginning',
+    index: 0,
     number: '00',
-    label: 'The Beginning',
-    headline: 'BEFORE THE BUILDS, THERE WAS A BUILDER.',
+    shortLabel: 'Origin',
+    sceneTitle: 'Scene 00 — Prologue',
+    headline: 'NOT A STRAIGHT LINE.',
     paragraphs: [
-      "I'm a Computer Science student, developer and independent creator based in Coimbatore.",
-      'Long before taking on client work or launching web applications, I was drawn to how digital systems fit together — the structure underneath an interface, and what makes software genuinely useful to the person on the other side.',
-      "Nothing started fully formed. Every project began with curiosity, patience and the willingness to turn an unfamiliar idea into something real.",
+      'Temporary placeholder text for Chapter 00 — tracing how every build starts from quiet curiosity, unfinished notebooks and learning how systems hold together underneath the interface.',
+      'Before any completed product exists, there is an ongoing discipline of observing what breaks, simplifying what feels heavy, and refining the mechanism one turn at a time.',
     ],
-    palette: {
-      bg: '#060608',
-      glowPrimary: 'rgba(201, 174, 116, 0.12)',
-      glowSecondary: 'rgba(130, 115, 92, 0.06)',
-      accentHex: '#C9AE74',
-      mutedAccentHex: '#8E7950',
-      particleHex: '#D9BC7B',
+    textZone: 'bottom-left',
+    restingPose: {
+      x: 2.35,
+      y: 0.72,
+      z: 11.4,
+      scale: 0.64,
+      rx: 0.14,
+      ry: -0.24,
+    },
+    atmosphere: {
+      bgBase: '#101820',
+      bgSecondary: '#090C10',
+      ambientGlow: 'rgba(242, 239, 232, 0.05)',
+      keyLightHex: '#F2E7CF',
+      rimLightHex: '#465B70',
+      sweepLightHex: '#C5A46B',
+      quietScrimDirection: 'left',
     },
   },
   {
-    id: 'the-year-that-tested-me',
+    index: 1,
     number: '01',
-    label: 'The Year That Tested Me',
-    headline: 'THE YEAR THAT ALMOST CHANGED EVERYTHING.',
+    shortLabel: 'Shift',
+    sceneTitle: 'Scene 01 — Direction',
+    headline: 'THE CHAPTER THAT CHANGED DIRECTION.',
     paragraphs: [
-      'During 11th standard, an academic setback disrupted what I had expected my path to look like.',
-      'For a while, it felt as though one difficult year carried the weight of defining everything that would follow — testing both my confidence and how clearly I could see a way forward.',
-      'Moving past it did not happen overnight. It came from choosing steady effort over quiet doubt, returning to the work I cared about, and proving through real builds that a single chapter does not close the story.',
+      'Temporary placeholder text for Chapter 01 — examining a turning point where expected timelines paused, forcing a sober reassessment of trajectory, focus and craft.',
+      'Rather than framing setbacks as dramatic peaks, the emphasis stays grounded in steady adaptation: learning to continue building with clearer intent.',
     ],
-    highlightQuote:
-      "An unexpected outcome can interrupt your plans. It doesn't get to decide what you become.",
-    palette: {
-      bg: '#070A0F',
-      glowPrimary: 'rgba(148, 163, 184, 0.11)',
-      glowSecondary: 'rgba(194, 168, 120, 0.05)',
-      accentHex: '#C4CDD8',
-      mutedAccentHex: '#7E8D9E',
-      particleHex: '#C9AE74',
+    textZone: 'center-right',
+    restingPose: {
+      x: -2.35,
+      y: 0.78,
+      z: 11.4,
+      scale: 0.62,
+      rx: 0.1,
+      ry: 0.34,
+    },
+    atmosphere: {
+      bgBase: '#141E28',
+      bgSecondary: '#090C10',
+      ambientGlow: 'rgba(92, 124, 156, 0.10)',
+      keyLightHex: '#DCE4EC',
+      rimLightHex: '#263442',
+      sweepLightHex: '#C5A46B',
+      quietScrimDirection: 'right',
+      ambientImage: {
+        src: '/projects/mourning-estate-lake.webp',
+        alt: '',
+        positionClass: 'left-0 top-0',
+      },
     },
   },
   {
-    id: 'adaptation',
+    index: 2,
     number: '02',
-    label: 'Adaptation',
-    headline: "I DON'T WAIT TO BE TAUGHT.",
+    shortLabel: 'Study',
+    sceneTitle: 'Scene 02 — Practice',
+    headline: 'LEARNING NEVER STOPS.',
     paragraphs: [
-      'Waiting for ideal conditions rarely leads anywhere in software. When a build demands a tool or architecture I have not used before, I open the documentation, experiment, break things in isolation and rebuild until the mechanics make sense.',
-      'Every technology below comes from real problem-solving across actual projects — separating what I have already shipped in production from what I am actively exploring.',
+      'Temporary placeholder text for Chapter 02 — approaching unfamiliar documentation, web interfaces and runtime constraints directly through hands-on experimentation.',
     ],
-    showSkills: true,
-    palette: {
-      bg: '#080A08',
-      glowPrimary: 'rgba(164, 152, 114, 0.11)',
-      glowSecondary: 'rgba(92, 108, 98, 0.07)',
-      accentHex: '#CFA968',
-      mutedAccentHex: '#8E846C',
-      particleHex: '#D8BD7D',
+    craftGroups: [
+      {
+        label: 'Applied in Builds',
+        items: ['HTML', 'CSS', 'TypeScript', 'React', 'Tailwind CSS', 'Firebase', 'Vite', 'Git'],
+      },
+      {
+        label: 'Ongoing Exploration',
+        items: ['Three.js / R3F', 'Supabase', 'IndexedDB / Dexie', 'Unreal Engine', 'C++'],
+      },
+    ],
+    textZone: 'mid-left',
+    restingPose: {
+      x: 2.25,
+      y: 1.0,
+      z: 11.6,
+      scale: 0.58,
+      rx: 0.18,
+      ry: -0.34,
+    },
+    atmosphere: {
+      bgBase: '#0E1715',
+      bgSecondary: '#090C10',
+      ambientGlow: 'rgba(72, 108, 92, 0.09)',
+      keyLightHex: '#E5DBBE',
+      rimLightHex: '#2A4038',
+      sweepLightHex: '#C5A46B',
+      quietScrimDirection: 'left',
     },
   },
   {
-    id: 'the-builder',
+    index: 3,
     number: '03',
-    label: 'The Builder',
-    headline: 'IDEAS ARE ONLY THE BEGINNING.',
+    shortLabel: 'Builds',
+    sceneTitle: 'Scene 03 — Execution',
+    headline: 'IDEAS BECOME REAL.',
     paragraphs: [
-      'From local storefronts and retail point-of-sale tools to wedding cinema showcases and early Unreal Engine prototypes, each project taught me to think beyond code — considering usability, clarity and the real people relying on the screen.',
+      'Temporary placeholder text for Chapter 03 — translating concepts into shipped storefronts, mobile ordering tools, retail billing workflows and early interactive prototypes.',
     ],
-    showProjects: true,
-    palette: {
-      bg: '#0A0806',
-      glowPrimary: 'rgba(196, 146, 86, 0.12)',
-      glowSecondary: 'rgba(116, 88, 56, 0.07)',
-      accentHex: '#D4A865',
-      mutedAccentHex: '#947449',
-      particleHex: '#DFB673',
+    artifacts: [
+      {
+        title: 'Moonovenloops',
+        status: 'Live',
+        src: '/projects/moonwoven.png',
+        url: 'https://moonwoven-loops-catlog.pages.dev/',
+      },
+      {
+        title: 'Raakky Chicken App B',
+        status: 'Live',
+        src: '/projects/raakky-app.png',
+        url: 'https://raakky-app-b.pages.dev',
+      },
+      {
+        title: 'SD POS',
+        status: 'Live',
+        src: '/projects/sd-pos.png',
+        url: 'https://sd-pos-seven.vercel.app/',
+      },
+      {
+        title: 'OxygenFilms',
+        status: 'In Progress',
+        src: '/projects/oxygenfilms.png',
+        url: 'https://oxygen-films.vercel.app/',
+      },
+      {
+        title: 'Mourning Estate',
+        status: 'Archived',
+        src: '/projects/mourning-estate-pause.webp',
+      },
+    ],
+    textZone: 'upper-right-wide',
+    restingPose: {
+      x: -2.55,
+      y: 1.38,
+      z: 11.8,
+      scale: 0.52,
+      rx: 0.14,
+      ry: 0.25,
+    },
+    atmosphere: {
+      bgBase: '#13161A',
+      bgSecondary: '#090C10',
+      ambientGlow: 'rgba(197, 152, 92, 0.08)',
+      keyLightHex: '#EADDC4',
+      rimLightHex: '#3B362E',
+      sweepLightHex: '#D8B77C',
+      quietScrimDirection: 'right',
     },
   },
   {
-    id: 'the-way-i-think',
+    index: 4,
     number: '04',
-    label: 'The Way I Think',
-    headline: "IF I CAN'T FIND WHAT I NEED, I BUILD IT.",
+    shortLabel: 'Method',
+    sceneTitle: 'Scene 04 — Adaptation',
+    headline: 'ADAPTATION IS A PRACTICE.',
     paragraphs: [
-      'Every build starts as a question: how do you make this clearer, faster or easier for the person using it?',
-      'When an approach falls short, I treat it as feedback rather than friction. Debugging, simplifying an interface, discarding what feels unnecessary — adapting is part of the craft itself.',
-      "I don't assume I already know enough. I assume that given enough focus, I can figure out how to build what's needed next.",
+      'Temporary placeholder text for Chapter 04 — refining performance budgets, questioning busy interfaces, and adjusting architecture whenever an earlier approach falls short.',
+      'Discipline lives in small revisions: removing friction, protecting clarity, and letting real constraints shape stronger engineering.',
     ],
-    palette: {
-      bg: '#08070C',
-      glowPrimary: 'rgba(153, 134, 179, 0.11)',
-      glowSecondary: 'rgba(201, 174, 116, 0.06)',
-      accentHex: '#C7B8DC',
-      mutedAccentHex: '#9C8BB8',
-      particleHex: '#D6BF86',
+    textZone: 'bottom-right',
+    restingPose: {
+      x: -2.3,
+      y: 0.25,
+      z: 11.4,
+      scale: 0.62,
+      rx: 0.08,
+      ry: 0.26,
+    },
+    atmosphere: {
+      bgBase: '#121523',
+      bgSecondary: '#090C10',
+      ambientGlow: 'rgba(104, 114, 174, 0.09)',
+      keyLightHex: '#E7E4DC',
+      rimLightHex: '#2E3454',
+      sweepLightHex: '#C5A46B',
+      quietScrimDirection: 'right',
     },
   },
   {
-    id: 'the-next-evolution',
+    index: 5,
     number: '05',
-    label: 'The Next Evolution',
-    headline: 'THIS IS NOT MY FINAL FORM.',
+    shortLabel: 'Horizon',
+    sceneTitle: 'Scene 05 — Continuation',
+    headline: 'STILL IN MOTION.',
     paragraphs: [
-      'I am still studying, still shipping, and still expanding how far a single idea can be engineered.',
-      'Looking ahead, I want to collaborate on demanding software products, contribute to thoughtful engineering teams, and continue building digital work that lasts.',
+      'Temporary placeholder text for Chapter 05 — looking toward the builds still ahead, collaborating on thoughtful products, and treating mastery as a continuous turn of the wheel.',
     ],
-    highlightQuote: 'THE WHEEL TURNS. I ADAPT. I BUILD. I EVOLVE.',
-    isFinalChapter: true,
-    palette: {
-      bg: '#040405',
-      glowPrimary: 'rgba(218, 184, 108, 0.14)',
-      glowSecondary: 'rgba(154, 126, 68, 0.07)',
-      accentHex: '#DFC17B',
-      mutedAccentHex: '#9B8249',
-      particleHex: '#EAD08A',
+    actionLinks: [
+      { label: 'GitHub', href: 'https://github.com/sundar-codes', external: true },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/sundar-codes', external: true },
+      { label: 'Email', href: 'mailto:sundaresan.codes@gmail.com' },
+      { label: 'Back to Studio', href: '/' },
+    ],
+    textZone: 'lower-center',
+    restingPose: {
+      x: 0,
+      y: 1.52,
+      z: 11.6,
+      scale: 0.56,
+      rx: 0.06,
+      ry: -0.06,
+    },
+    atmosphere: {
+      bgBase: '#0C1117',
+      bgSecondary: '#090C10',
+      ambientGlow: 'rgba(197, 164, 107, 0.09)',
+      horizonGlow:
+        'linear-gradient(to top, rgba(197, 164, 107, 0.11) 0%, rgba(197, 164, 107, 0.03) 35%, transparent 100%)',
+      keyLightHex: '#F3DFB4',
+      rimLightHex: '#263442',
+      sweepLightHex: '#DFBE7E',
+      quietScrimDirection: 'center',
     },
   },
 ];
-
-export const creatorLinks = {
-  github: 'https://github.com/sundar-codes',
-  linkedin: 'https://www.linkedin.com/in/sundar-codes',
-  email: 'mailto:sundaresan.codes@gmail.com',
-  resumePath: '/Sundaresan-S-Resume.pdf',
-};

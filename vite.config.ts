@@ -13,6 +13,7 @@ export default defineConfig({
           'email-vendor': ['@emailjs/browser'],
           'lucide-vendor': ['lucide-react'],
           'three-vendor': ['three'],
+          'r3f-vendor': ['@react-three/fiber'],
         },
       },
     },
