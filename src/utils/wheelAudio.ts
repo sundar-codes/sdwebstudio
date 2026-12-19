@@ -1,130 +1,296 @@
 /**
- * Original procedural Web Audio synthesizer for The Wheel's mechanical rotation
- * and metallic locking sound effects. Only triggers on direct user actions.
+ * Real Web Audio mixer for The Wheel (/the-wheel):
+ * - Plays visitor-supplied mechanical wheel adaptation SFX (`/audio/devine-wheel-adapting.mp3`)
+ *   once per committed turn with zero overlap or looping.
+ * - Streams & loops atmospheric background track (`/audio/wheel-ambient.mp3`) strictly after
+ *   explicit user opt-in, ducking cleanly when the stronger wheel turn SFX plays.
+ * - Fails silently with no replacement music or uncaught errors if an asset is removed.
  */
 
-let sharedCtx: AudioContext | null = null;
+export const WHEEL_SFX_URL = '/audio/devine-wheel-adapting.mp3';
+export const AMBIENT_MUSIC_URL = '/audio/wheel-ambient.mp3';
 
-function getAudioContext(): AudioContext | null {
+const AMBIENT_RESTING_GAIN = 0.22;
+const AMBIENT_DUCKED_GAIN = 0.055;
+const SFX_GAIN = 0.92;
+
+let ctx: AudioContext | null = null;
+let sfxGainNode: GainNode | null = null;
+let ambientGainNode: GainNode | null = null;
+
+let sfxBuffer: AudioBuffer | null = null;
+let sfxLoadPromise: Promise<AudioBuffer | null> | null = null;
+let sfxUnavailable = false;
+let activeSfxSource: AudioBufferSourceNode | null = null;
+
+let ambientBuffer: AudioBuffer | null = null;
+let ambientLoadPromise: Promise<AudioBuffer | null> | null = null;
+let ambientUnavailable = false;
+let activeAmbientSource: AudioBufferSourceNode | null = null;
+
+let audioEnabledState = false;
+let duckRestoreTimer: number | null = null;
+
+function ensureContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
 
-  if (!sharedCtx) {
-    sharedCtx = new AudioCtx();
+  if (!ctx) {
+    ctx = new AudioCtx();
+    sfxGainNode = ctx.createGain();
+    sfxGainNode.gain.value = SFX_GAIN;
+    sfxGainNode.connect(ctx.destination);
+
+    ambientGainNode = ctx.createGain();
+    ambientGainNode.gain.value = 0.0001;
+    ambientGainNode.connect(ctx.destination);
   }
-  if (sharedCtx.state === 'suspended') {
-    sharedCtx.resume().catch(() => {});
+
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
   }
-  return sharedCtx;
+  return ctx;
 }
 
-/**
- * Generates a subtle mechanical brass-gear turn sound effect with gentle ratchet ticks.
- */
-export function playWheelTurnSound(muted: boolean): void {
-  if (muted) return;
+async function loadAudioBuffer(url: string, context: AudioContext): Promise<AudioBuffer | null> {
   try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const ctype = res.headers.get('content-type') || '';
+    if (ctype.includes('text/html')) return null;
 
-    const now = ctx.currentTime;
+    const arrayBuf = await res.arrayBuffer();
+    if (arrayBuf.byteLength < 64) return null;
+    return await context.decodeAudioData(arrayBuf);
+  } catch {
+    return null;
+  }
+}
 
-    // 1. Subtle mechanical friction sweep (filtered noise)
-    const duration = 0.55;
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      output[i] = (Math.random() * 2 - 1) * 0.4;
+async function getSfxBuffer(): Promise<AudioBuffer | null> {
+  if (sfxUnavailable) return null;
+  if (sfxBuffer) return sfxBuffer;
+  const context = ensureContext();
+  if (!context) return null;
+
+  if (!sfxLoadPromise) {
+    sfxLoadPromise = loadAudioBuffer(WHEEL_SFX_URL, context).then((buf) => {
+      if (!buf) {
+        sfxUnavailable = true;
+      } else {
+        sfxBuffer = buf;
+      }
+      sfxLoadPromise = null;
+      return buf;
+    });
+  }
+  return sfxLoadPromise;
+}
+
+async function getAmbientBuffer(): Promise<AudioBuffer | null> {
+  if (ambientUnavailable) return null;
+  if (ambientBuffer) return ambientBuffer;
+  const context = ensureContext();
+  if (!context) return null;
+
+  if (!ambientLoadPromise) {
+    ambientLoadPromise = loadAudioBuffer(AMBIENT_MUSIC_URL, context).then((buf) => {
+      if (!buf) {
+        ambientUnavailable = true;
+      } else {
+        ambientBuffer = buf;
+      }
+      ambientLoadPromise = null;
+      return buf;
+    });
+  }
+  return ambientLoadPromise;
+}
+
+function startAmbientLoop(context: AudioContext, buf: AudioBuffer) {
+  if (!ambientGainNode || activeAmbientSource) return;
+
+  const src = context.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.connect(ambientGainNode);
+  src.onended = () => {
+    if (activeAmbientSource === src) {
+      activeAmbientSource = null;
     }
+  };
 
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
+  const now = context.currentTime;
+  ambientGainNode.gain.cancelScheduledValues(now);
+  ambientGainNode.gain.setValueAtTime(Math.max(ambientGainNode.gain.value, 0.0001), now);
+  ambientGainNode.gain.linearRampToValueAtTime(AMBIENT_RESTING_GAIN, now + 1.4);
+  src.start(now);
+  activeAmbientSource = src;
+}
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(160, now);
-    filter.frequency.exponentialRampToValueAtTime(340, now + 0.25);
-    filter.frequency.exponentialRampToValueAtTime(130, now + duration);
-    filter.Q.value = 3.2;
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.08, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + duration);
-
-    // 2. Three subtle low ratchet tooth clicks during rotation
-    [0.08, 0.22, 0.38].forEach((offset) => {
-      const tickOsc = ctx.createOscillator();
-      const tickGain = ctx.createGain();
-      tickOsc.type = 'triangle';
-      tickOsc.frequency.setValueAtTime(210, now + offset);
-      tickOsc.frequency.exponentialRampToValueAtTime(95, now + offset + 0.045);
-
-      tickGain.gain.setValueAtTime(0.05, now + offset);
-      tickGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.05);
-
-      tickOsc.connect(tickGain);
-      tickGain.connect(ctx.destination);
-      tickOsc.start(now + offset);
-      tickOsc.stop(now + offset + 0.055);
-    });
-  } catch {
-    // Gracefully ignore if browser restricts Web Audio
+function stopAmbientLoop() {
+  if (duckRestoreTimer !== null) {
+    window.clearTimeout(duckRestoreTimer);
+    duckRestoreTimer = null;
   }
+
+  const context = ctx;
+  const src = activeAmbientSource;
+  if (!context || !ambientGainNode || !src) return;
+
+  const now = context.currentTime;
+  ambientGainNode.gain.cancelScheduledValues(now);
+  ambientGainNode.gain.setValueAtTime(ambientGainNode.gain.value, now);
+  ambientGainNode.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+
+  window.setTimeout(() => {
+    if (!audioEnabledState && activeAmbientSource === src) {
+      try {
+        src.stop();
+        src.disconnect();
+      } catch {
+        // Ignore already stopped source
+      }
+      activeAmbientSource = null;
+    }
+  }, 480);
 }
 
 /**
- * Generates a crisp metallic locking sound at completion of the wheel rotation.
+ * Toggles explicit visitor-initiated audio playback and starts/fades ambient background music.
+ * Pre-fetches the wheel SFX buffer cleanly in parallel so transitions sound crisp immediately.
  */
-export function playWheelLockSound(muted: boolean): void {
-  if (muted) return;
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
+export async function setWheelAudioEnabled(enabled: boolean): Promise<boolean> {
+  audioEnabledState = enabled;
 
-    const now = ctx.currentTime;
+  if (!enabled) {
+    stopAmbientLoop();
+    if (activeSfxSource) {
+      try {
+        activeSfxSource.stop();
+        activeSfxSource.disconnect();
+      } catch {
+        // Safe cleanup
+      }
+      activeSfxSource = null;
+    }
+    return false;
+  }
 
-    // Primary low mechanical latch thud
-    const bodyOsc = ctx.createOscillator();
-    const bodyGain = ctx.createGain();
-    bodyOsc.type = 'sine';
-    bodyOsc.frequency.setValueAtTime(190, now);
-    bodyOsc.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+  const context = ensureContext();
+  if (!context) return false;
 
-    bodyGain.gain.setValueAtTime(0.16, now);
-    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  // Warm wheel SFX alongside ambient track load
+  void getSfxBuffer();
 
-    bodyOsc.connect(bodyGain);
-    bodyGain.connect(ctx.destination);
-    bodyOsc.start(now);
-    bodyOsc.stop(now + 0.17);
+  const buf = await getAmbientBuffer();
+  if (!audioEnabledState) return false;
+  if (!buf) {
+    return false;
+  }
 
-    // Metallic golden ring overtones
-    [540, 1180].forEach((freq, idx) => {
-      const ringOsc = ctx.createOscillator();
-      const ringGain = ctx.createGain();
-      ringOsc.type = idx === 0 ? 'triangle' : 'sine';
-      ringOsc.frequency.setValueAtTime(freq, now);
-      ringOsc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + 0.35);
+  startAmbientLoop(context, buf);
+  return true;
+}
 
-      const peak = idx === 0 ? 0.08 : 0.045;
-      ringGain.gain.setValueAtTime(peak, now);
-      ringGain.gain.exponentialRampToValueAtTime(0.001, now + (idx === 0 ? 0.32 : 0.24));
+/**
+ * Plays `/audio/devine-wheel-adapting.mp3` once cleanly, stopping any overlapping
+ * prior instance and temporarily ducking background ambient music for the transition duration.
+ */
+export async function playWheelTurnSound(muted: boolean): Promise<void> {
+  if (muted || !audioEnabledState || sfxUnavailable) return;
 
-      ringOsc.connect(ringGain);
-      ringGain.connect(ctx.destination);
-      ringOsc.start(now);
-      ringOsc.stop(now + 0.36);
-    });
-  } catch {
-    // Gracefully ignore if Web Audio is unavailable
+  const context = ensureContext();
+  if (!context || !sfxGainNode) return;
+
+  const buf = await getSfxBuffer();
+  if (!buf || !audioEnabledState) return;
+
+  // Prevent multiple overlapping instances
+  if (activeSfxSource) {
+    try {
+      activeSfxSource.stop();
+      activeSfxSource.disconnect();
+    } catch {
+      // Safe stop
+    }
+    activeSfxSource = null;
+  }
+
+  const now = context.currentTime;
+  const source = context.createBufferSource();
+  source.buffer = buf;
+  source.loop = false;
+  source.connect(sfxGainNode);
+  source.onended = () => {
+    if (activeSfxSource === source) {
+      activeSfxSource = null;
+    }
+  };
+
+  // Duck background ambient music cleanly while SFX plays
+  if (ambientGainNode && activeAmbientSource) {
+    if (duckRestoreTimer !== null) {
+      window.clearTimeout(duckRestoreTimer);
+      duckRestoreTimer = null;
+    }
+    ambientGainNode.gain.cancelScheduledValues(now);
+    ambientGainNode.gain.setValueAtTime(ambientGainNode.gain.value, now);
+    ambientGainNode.gain.linearRampToValueAtTime(AMBIENT_DUCKED_GAIN, now + 0.12);
+
+    const holdMs = Math.max(500, Math.round(buf.duration * 1000) - 180);
+    duckRestoreTimer = window.setTimeout(() => {
+      if (!audioEnabledState || !ctx || !ambientGainNode || !activeAmbientSource) return;
+      const t = ctx.currentTime;
+      ambientGainNode.gain.cancelScheduledValues(t);
+      ambientGainNode.gain.setValueAtTime(ambientGainNode.gain.value, t);
+      ambientGainNode.gain.linearRampToValueAtTime(AMBIENT_RESTING_GAIN, t + 0.9);
+      duckRestoreTimer = null;
+    }, holdMs);
+  }
+
+  source.start(now);
+  activeSfxSource = source;
+}
+
+/**
+ * No-op compatibility export retained for `/the-wheel/design-preview` stage hooks.
+ */
+export function playWheelLockSound(_muted: boolean): void {
+  // Real metallic lock tail is integrated directly inside devine-wheel-adapting.mp3
+}
+
+/**
+ * Stops playback and resets mixer cleanly on unmount of `/the-wheel`.
+ */
+export function cleanupWheelAudio(): void {
+  audioEnabledState = false;
+  if (duckRestoreTimer !== null) {
+    window.clearTimeout(duckRestoreTimer);
+    duckRestoreTimer = null;
+  }
+  if (activeSfxSource) {
+    try {
+      activeSfxSource.stop();
+      activeSfxSource.disconnect();
+    } catch {
+      // Safe stop
+    }
+    activeSfxSource = null;
+  }
+  if (activeAmbientSource) {
+    try {
+      activeAmbientSource.stop();
+      activeAmbientSource.disconnect();
+    } catch {
+      // Safe stop
+    }
+    activeAmbientSource = null;
+  }
+  if (ctx && ctx.state === 'running') {
+    ctx.suspend().catch(() => {});
   }
 }

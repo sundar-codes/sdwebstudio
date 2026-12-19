@@ -37,7 +37,7 @@ export function createBrushedMetalTexture(size = 128): THREE.CanvasTexture {
       const y = Math.random() * size;
       const len = 6 + Math.random() * 18;
       const tone = Math.random() > 0.5 ? 162 : 96;
-      ctx.fillStyle = `rgba(${tone},${tone},${tone},0.24)`;
+      ctx.fillStyle = `rgba(${tone},${tone},${tone},0.22)`;
       ctx.fillRect(x, y, len, 1);
     }
   }
@@ -89,7 +89,7 @@ function normalizeAndBake(
   if (nonIndexed !== baked) {
     baked.dispose();
   }
-  // Keep consistent attributes across Extrude/Torus/Cylinder/Lathe before mergeGeometries
+  // Keep uniform vertex attributes across Extrude/Torus/Cylinder/Sphere/Lathe before mergeGeometries
   for (const attrName of Object.keys(nonIndexed.attributes)) {
     if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
       nonIndexed.deleteAttribute(attrName);
@@ -112,16 +112,25 @@ export interface MergedWheelGeometrySet {
 }
 
 /**
- * Builds and merges all Mahoraga-inspired Dharma wheel components into ONLY 3 BufferGeometries
- * (1 per PBR finish tier), cutting GPU draw calls from ~65 down to 3.
+ * Builds the symmetrical eight-spoked Dharma wheel matching the grayscale Blender
+ * geometry reference cleanly across front and three-quarter angles:
+ * - Substantial central domed hub
+ * - Secondary concentric inner ring
+ * - Clean circular outer ring
+ * - Eight equally spaced cylindrical radial spokes
+ * - Eight spherical terminal knobs
+ * Merged strictly into 3 BufferGeometries (1 per metallic finish tier -> 3 draw calls).
  */
 export function buildMergedWheelGeometries(
   quality: 'mobile' | 'desktop' = 'desktop'
 ): MergedWheelGeometrySet {
   const ringCurveSegs = quality === 'mobile' ? 48 : 72;
-  const latheSegs = quality === 'mobile' ? 18 : 28;
+  const latheSegs = quality === 'mobile' ? 20 : 32;
   const tubeRadialSegs = quality === 'mobile' ? 10 : 14;
   const tubeTubularSegs = quality === 'mobile' ? 48 : 72;
+  const sphereWidthSegs = quality === 'mobile' ? 20 : 32;
+  const sphereHeightSegs = quality === 'mobile' ? 14 : 24;
+  const spokeSegs = quality === 'mobile' ? 12 : 16;
 
   const primaryParts: THREE.BufferGeometry[] = [];
   const highlightParts: THREE.BufferGeometry[] = [];
@@ -139,48 +148,56 @@ export function buildMergedWheelGeometries(
     return mat;
   };
 
-  // 1. Primary Outer Sculpted Dharma Ring
-  const mainOuterRim = createBeveledRingGeometry(1.66, 2.08, 0.17, 0.045, 0.055, ringCurveSegs);
+  // 1. Primary Circular Outer Ring (r = 1.44..1.78, matching reference band thickness & placement)
+  const mainOuterRim = createBeveledRingGeometry(1.44, 1.78, 0.14, 0.026, 0.032, ringCurveSegs);
   primaryParts.push(normalizeAndBake(mainOuterRim));
   mainOuterRim.dispose();
 
-  // Outer Recessed Bronze Inlays & Brass Lips
-  const inlayTemplate = createBeveledRingGeometry(1.78, 1.95, 0.02, 0.01, 0.01, ringCurveSegs);
-  bronzeParts.push(normalizeAndBake(inlayTemplate, compose(0, 0, 0, 0, 0, 0.125)));
-  bronzeParts.push(normalizeAndBake(inlayTemplate, compose(0, 0, 0, 0, 0, -0.125)));
-  inlayTemplate.dispose();
+  // Polished gold bevel edges along outer/inner ring chamfers + subtle recessed bronze channel groove
+  const outerChamfer = new THREE.TorusGeometry(1.78, 0.018, tubeRadialSegs, tubeTubularSegs);
+  const innerChamfer = new THREE.TorusGeometry(1.44, 0.018, tubeRadialSegs, tubeTubularSegs);
+  highlightParts.push(normalizeAndBake(outerChamfer, compose(0, 0, 0, 0, 0, 0.088)));
+  highlightParts.push(normalizeAndBake(outerChamfer, compose(0, 0, 0, 0, 0, -0.088)));
+  highlightParts.push(normalizeAndBake(innerChamfer, compose(0, 0, 0, 0, 0, 0.088)));
+  highlightParts.push(normalizeAndBake(innerChamfer, compose(0, 0, 0, 0, 0, -0.088)));
+  outerChamfer.dispose();
+  innerChamfer.dispose();
 
-  const lipTemplate = new THREE.TorusGeometry(1.75, 0.026, tubeRadialSegs, tubeTubularSegs);
-  highlightParts.push(normalizeAndBake(lipTemplate, compose(0, 0, 0, 0, 0, 0.135)));
-  highlightParts.push(normalizeAndBake(lipTemplate, compose(0, 0, 0, 0, 0, -0.135)));
-  lipTemplate.dispose();
+  const ringGroove = createBeveledRingGeometry(1.565, 1.655, 0.016, 0.008, 0.008, ringCurveSegs);
+  bronzeParts.push(normalizeAndBake(ringGroove, compose(0, 0, 0, 0, 0, 0.098)));
+  bronzeParts.push(normalizeAndBake(ringGroove, compose(0, 0, 0, 0, 0, -0.098)));
+  ringGroove.dispose();
 
-  const crestTorus = new THREE.TorusGeometry(2.11, 0.032, tubeRadialSegs, tubeTubularSegs);
-  highlightParts.push(normalizeAndBake(crestTorus));
-  crestTorus.dispose();
+  // 2. Secondary Concentric Inner Ring surrounding the hub dome (r = 0.38..0.54)
+  const innerConcentricRing = createBeveledRingGeometry(
+    0.38,
+    0.54,
+    0.13,
+    0.022,
+    0.026,
+    ringCurveSegs
+  );
+  primaryParts.push(normalizeAndBake(innerConcentricRing));
+  innerConcentricRing.dispose();
 
-  // 2. Inner Structural Ring
-  const innerRing = createBeveledRingGeometry(0.95, 1.14, 0.12, 0.032, 0.038, ringCurveSegs);
-  primaryParts.push(normalizeAndBake(innerRing));
-  innerRing.dispose();
+  const innerRingLip = new THREE.TorusGeometry(0.54, 0.014, tubeRadialSegs, tubeTubularSegs);
+  highlightParts.push(normalizeAndBake(innerRingLip, compose(0, 0, 0, 0, 0, 0.082)));
+  highlightParts.push(normalizeAndBake(innerRingLip, compose(0, 0, 0, 0, 0, -0.082)));
+  innerRingLip.dispose();
 
-  const innerGrooveTemplate = new THREE.TorusGeometry(1.045, 0.022, tubeRadialSegs, tubeTubularSegs);
-  bronzeParts.push(normalizeAndBake(innerGrooveTemplate, compose(0, 0, 0, 0, 0, 0.088)));
-  bronzeParts.push(normalizeAndBake(innerGrooveTemplate, compose(0, 0, 0, 0, 0, -0.088)));
-  innerGrooveTemplate.dispose();
+  const innerRecessSeam = new THREE.TorusGeometry(0.37, 0.018, tubeRadialSegs, latheSegs);
+  bronzeParts.push(normalizeAndBake(innerRecessSeam, compose(0, 0, 0, 0, 0, 0.082)));
+  bronzeParts.push(normalizeAndBake(innerRecessSeam, compose(0, 0, 0, 0, 0, -0.082)));
+  innerRecessSeam.dispose();
 
-  // 3. Stepped Central Hub Assembly
+  // 3. Substantial Central Domed Hub (matching sculpted central sphere boss in Blender reference)
   const hubProfile = [
-    new THREE.Vector2(0.0, 0.25),
-    new THREE.Vector2(0.11, 0.23),
-    new THREE.Vector2(0.16, 0.175),
-    new THREE.Vector2(0.24, 0.175),
-    new THREE.Vector2(0.26, 0.13),
-    new THREE.Vector2(0.32, 0.13),
-    new THREE.Vector2(0.36, 0.19),
-    new THREE.Vector2(0.49, 0.18),
-    new THREE.Vector2(0.55, 0.11),
-    new THREE.Vector2(0.57, 0.0),
+    new THREE.Vector2(0.0, 0.33),
+    new THREE.Vector2(0.11, 0.315),
+    new THREE.Vector2(0.21, 0.265),
+    new THREE.Vector2(0.295, 0.185),
+    new THREE.Vector2(0.345, 0.09),
+    new THREE.Vector2(0.36, 0.0),
   ];
   const halfHub = new THREE.LatheGeometry(hubProfile, latheSegs);
   halfHub.rotateX(Math.PI / 2);
@@ -188,80 +205,43 @@ export function buildMergedWheelGeometries(
   primaryParts.push(normalizeAndBake(halfHub, compose(0, Math.PI, 0, 0, 0, 0)));
   halfHub.dispose();
 
-  const centerChannelTemplate = new THREE.TorusGeometry(0.29, 0.028, tubeRadialSegs, latheSegs);
-  bronzeParts.push(normalizeAndBake(centerChannelTemplate, compose(0, 0, 0, 0, 0, 0.155)));
-  bronzeParts.push(normalizeAndBake(centerChannelTemplate, compose(0, 0, 0, 0, 0, -0.155)));
-  centerChannelTemplate.dispose();
+  // Subtle polished equatorial rim around central hub sphere
+  const hubBelt = new THREE.TorusGeometry(0.352, 0.02, tubeRadialSegs, latheSegs);
+  highlightParts.push(normalizeAndBake(hubBelt));
+  hubBelt.dispose();
 
-  const medallionTemplate = new THREE.CylinderGeometry(0.15, 0.17, 0.08, latheSegs);
-  medallionTemplate.rotateX(Math.PI / 2);
-  highlightParts.push(normalizeAndBake(medallionTemplate, compose(0, 0, 0, 0, 0, 0.21)));
-  highlightParts.push(normalizeAndBake(medallionTemplate, compose(0, 0, 0, 0, 0, -0.21)));
-  medallionTemplate.dispose();
+  // 4. Eight Equally Spaced Radial Spokes + Eight Spherical Terminal Knobs
+  // Spokes extend continuously from r = 0.26 (anchored in hub) straight through r = 1.44..1.78
+  // out to r = 2.24 (seating cleanly inside the 0.42-radius spheres centered at r = 2.48).
+  const spokeTemplate = new THREE.CylinderGeometry(0.088, 0.088, 1.98, spokeSegs);
+  const terminalSphereTemplate = new THREE.SphereGeometry(0.42, sphereWidthSegs, sphereHeightSegs);
+  const subtleSeamCollar = new THREE.TorusGeometry(0.094, 0.015, 8, spokeSegs);
+  subtleSeamCollar.rotateX(Math.PI / 2);
 
-  // 4. Eight Radial Spokes, Collars & Dharma Handle Finials
-  const handleProfile = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.165, 0.0),
-    new THREE.Vector2(0.165, 0.06),
-    new THREE.Vector2(0.115, 0.085),
-    new THREE.Vector2(0.135, 0.125),
-    new THREE.Vector2(0.09, 0.165),
-    new THREE.Vector2(0.085, 0.28),
-    new THREE.Vector2(0.155, 0.34),
-    new THREE.Vector2(0.195, 0.37),
-    new THREE.Vector2(0.14, 0.405),
-    new THREE.Vector2(0.225, 0.51),
-    new THREE.Vector2(0.232, 0.60),
-    new THREE.Vector2(0.185, 0.70),
-    new THREE.Vector2(0.095, 0.765),
-    new THREE.Vector2(0.045, 0.81),
-    new THREE.Vector2(0.0, 0.845),
-  ];
-  const finialTemplate = new THREE.LatheGeometry(handleProfile, latheSegs);
-  const spokeTemplate = new THREE.CylinderGeometry(0.064, 0.088, 1.34, 12);
-  const hubLugTemplate = new THREE.CylinderGeometry(0.125, 0.145, 0.14, 12);
-  const innerClampTemplate = new THREE.CylinderGeometry(0.115, 0.115, 0.24, 10);
-  const saddleClampTemplate = new THREE.CylinderGeometry(0.21, 0.21, 0.36, 8);
-  saddleClampTemplate.rotateX(Math.PI / 2);
-  const clampPinTemplate = new THREE.CylinderGeometry(0.036, 0.036, 0.40, 10);
-  clampPinTemplate.rotateX(Math.PI / 2);
-  const waistRingTemplate = new THREE.TorusGeometry(0.112, 0.024, 10, 20);
-  waistRingTemplate.rotateX(Math.PI / 2);
-  const notchTemplate = new THREE.CylinderGeometry(0.12, 0.12, 0.28, 6);
-  notchTemplate.rotateX(Math.PI / 2);
-
-  const bakeSpokePart = (
+  const bakeAlongRay = (
     geo: THREE.BufferGeometry,
     angle: number,
-    localY: number
+    radialDist: number
   ): THREE.BufferGeometry => {
-    const localMat = new THREE.Matrix4().makeTranslation(0, localY, 0);
-    const angleMat = new THREE.Matrix4().makeRotationZ(angle);
-    const combined = new THREE.Matrix4().multiplyMatrices(angleMat, localMat);
-    return normalizeAndBake(geo, combined);
+    const tMat = new THREE.Matrix4().makeTranslation(0, radialDist, 0);
+    const rMat = new THREE.Matrix4().makeRotationZ(angle);
+    return normalizeAndBake(geo, new THREE.Matrix4().multiplyMatrices(rMat, tMat));
   };
 
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
-    primaryParts.push(bakeSpokePart(spokeTemplate, angle, 1.15));
-    highlightParts.push(bakeSpokePart(hubLugTemplate, angle, 0.58));
-    bronzeParts.push(bakeSpokePart(innerClampTemplate, angle, 1.045));
-    bronzeParts.push(bakeSpokePart(saddleClampTemplate, angle, 1.87));
-    highlightParts.push(bakeSpokePart(clampPinTemplate, angle, 1.87));
-    highlightParts.push(bakeSpokePart(finialTemplate, angle, 2.09));
-    bronzeParts.push(bakeSpokePart(waistRingTemplate, angle, 2.31));
-    bronzeParts.push(bakeSpokePart(notchTemplate, angle + Math.PI / 8, 1.87));
+    primaryParts.push(bakeAlongRay(spokeTemplate, angle, 1.25));
+    primaryParts.push(bakeAlongRay(terminalSphereTemplate, angle, 2.48));
+
+    // Restrained recessed bronze collars at ring intersections and sphere neck for real metallic separation
+    bronzeParts.push(bakeAlongRay(subtleSeamCollar, angle, 1.435));
+    bronzeParts.push(bakeAlongRay(subtleSeamCollar, angle, 1.785));
+    bronzeParts.push(bakeAlongRay(subtleSeamCollar, angle, 2.09));
   }
 
-  finialTemplate.dispose();
   spokeTemplate.dispose();
-  hubLugTemplate.dispose();
-  innerClampTemplate.dispose();
-  saddleClampTemplate.dispose();
-  clampPinTemplate.dispose();
-  waistRingTemplate.dispose();
-  notchTemplate.dispose();
+  terminalSphereTemplate.dispose();
+  subtleSeamCollar.dispose();
 
   const primaryBrassGeo = mergeGeometries(primaryParts, false)!;
   const highlightBrassGeo = mergeGeometries(highlightParts, false)!;
@@ -275,7 +255,7 @@ export function buildMergedWheelGeometries(
 }
 
 /**
- * Legacy helper preserved cleanly for `/the-wheel/design-preview` experimental prototype stage.
+ * Compatibility helper preserved cleanly for `/the-wheel/design-preview` prototype stages.
  */
 export function buildMahoragaDharmaWheel(quality: 'mobile' | 'desktop' = 'desktop'): {
   group: THREE.Group;
@@ -286,36 +266,37 @@ export function buildMahoragaDharmaWheel(quality: 'mobile' | 'desktop' = 'deskto
 
   const burnishedGold = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#C5A46B'),
-    metalness: 0.92,
+    metalness: 0.9,
     roughness: 0.28,
     bumpMap,
-    bumpScale: 0.008,
-    envMapIntensity: 1.15,
+    bumpScale: 0.007,
+    envMapIntensity: 1.1,
   });
 
   const radiantGold = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#DEC187'),
-    metalness: 0.95,
+    color: new THREE.Color('#DFC48D'),
+    metalness: 0.94,
     roughness: 0.2,
     bumpMap,
-    bumpScale: 0.005,
-    envMapIntensity: 1.25,
+    bumpScale: 0.004,
+    envMapIntensity: 1.2,
   });
 
   const shadowedBronze = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#654A20'),
-    metalness: 0.86,
-    roughness: 0.44,
+    color: new THREE.Color('#4E3918'),
+    metalness: 0.84,
+    roughness: 0.46,
     bumpMap,
-    bumpScale: 0.01,
-    envMapIntensity: 0.95,
+    bumpScale: 0.009,
+    envMapIntensity: 0.88,
   });
 
   const wheelGroup = new THREE.Group();
-  const m1 = new THREE.Mesh(primaryBrassGeo, burnishedGold);
-  const m2 = new THREE.Mesh(highlightBrassGeo, radiantGold);
-  const m3 = new THREE.Mesh(patinaBronzeGeo, shadowedBronze);
-  wheelGroup.add(m1, m2, m3);
+  wheelGroup.add(
+    new THREE.Mesh(primaryBrassGeo, burnishedGold),
+    new THREE.Mesh(highlightBrassGeo, radiantGold),
+    new THREE.Mesh(patinaBronzeGeo, shadowedBronze)
+  );
 
   return { group: wheelGroup, bumpMap };
 }

@@ -85,7 +85,7 @@ interface MechanismSceneProps {
   onRenderFrame?: () => void;
 }
 
-const WHEEL_LOCAL_DIAMETER = 5.87;
+const WHEEL_LOCAL_DIAMETER = 5.80;
 const CAMERA_FOV_DEG = 34;
 
 const MechanismScene: React.FC<MechanismSceneProps> = ({
@@ -232,7 +232,7 @@ const MechanismScene: React.FC<MechanismSceneProps> = ({
     });
 
     const bronzePatinaMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#5F4721'),
+      color: new THREE.Color('#4E3918'),
       metalness: capabilities.enableEnvMap ? 0.85 : 0.62,
       roughness: 0.46,
       bumpMap,
@@ -691,7 +691,7 @@ export const WheelStageR3F: React.FC<WheelStageR3FProps> = ({
       data-max-dpr={String(capabilities.maxDpr)}
       data-shadows={String(capabilities.enableShadows)}
       data-phase={phase}
-      className={`fixed inset-0 z-10 pointer-events-none select-none transition-opacity duration-300 ${
+      className={`fixed inset-0 z-10 pointer-events-none select-none transition-opacity duration-150 ${
         mobileScrolledFade ? 'opacity-0 md:opacity-100' : 'opacity-100'
       }`}
       aria-hidden="true"

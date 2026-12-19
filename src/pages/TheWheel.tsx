@@ -1,21 +1,20 @@
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { wheelChapters, WHEEL_PALETTE } from '../data/wheelChapters';
 import { ChapterView } from '../components/wheel/ChapterView';
 import { WebGLErrorBoundary } from '../components/wheel/WebGLErrorBoundary';
 import { Logo } from '../components/Logo';
 import { evaluateRenderCapabilities, RenderCapabilities } from '../utils/deviceTier';
-import { playWheelTurnSound, playWheelLockSound } from '../utils/wheelAudio';
+import {
+  cleanupWheelAudio,
+  playWheelTurnSound,
+  setWheelAudioEnabled,
+} from '../utils/wheelAudio';
 import { WheelStageR3F, type WheelTransitionPhase } from '../components/wheel/WheelStageR3F';
 
 const WHEEL_PRELOAD_FONTS = [
-  '/fonts/ClashDisplay-Variable.woff2',
+  '/fonts/SpaceGrotesk-Variable.woff2',
   '/fonts/Satoshi-Variable.woff2',
   '/fonts/IBMPlexMono-400.woff2',
 ];
@@ -24,17 +23,32 @@ export const TheWheel: React.FC = () => {
   const [chapterIndex, setChapterIndex] = useState(0);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [phase, setPhase] = useState<WheelTransitionPhase>('resting');
-  const [wheelHighlighted, setWheelHighlighted] = useState(false);
-  const [isMobileScrolled, setIsMobileScrolled] = useState(false);
+  const [isMobileScrolledInsideScene, setIsMobileScrolledInsideScene] = useState(false);
+  const [failedArtSlots, setFailedArtSlots] = useState<Record<string, boolean>>({});
   const [capabilities, setCapabilities] = useState<RenderCapabilities>(() =>
     evaluateRenderCapabilities()
   );
 
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const activeIndexRef = useRef(0);
+  const audioEnabledRef = useRef(false);
+  const programmaticScrollRef = useRef<{ targetIdx: number; until: number } | null>(null);
+  const lastCommitTsRef = useRef(0);
+  const isFirstChapterEffectRef = useRef(true);
+
   const activeChapter = wheelChapters[chapterIndex];
   const { atmosphere } = activeChapter;
 
-  // Preload self-hosted WOFF2 fonts dynamically only on /the-wheel to protect homepage first paint
+  // Keep refs synchronized for async / passive listeners
+  useEffect(() => {
+    activeIndexRef.current = chapterIndex;
+  }, [chapterIndex]);
+
+  useEffect(() => {
+    audioEnabledRef.current = audioEnabled;
+  }, [audioEnabled]);
+
+  // Dynamically preload self-hosted WOFF2 fonts only while /the-wheel is active
   useEffect(() => {
     const addedLinks: HTMLLinkElement[] = [];
     for (const href of WHEEL_PRELOAD_FONTS) {
@@ -54,29 +68,19 @@ export const TheWheel: React.FC = () => {
     };
   }, []);
 
+  // Gentle vertical proximity snapping purely during /the-wheel session without scroll hijacking
   useEffect(() => {
-    const onResize = () => {
-      setCapabilities(evaluateRenderCapabilities(window.innerWidth));
-    };
-    const onScroll = () => {
-      setIsMobileScrolled(window.scrollY > 48);
-    };
-    window.addEventListener('resize', onResize, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const html = document.documentElement;
+    const prevSnap = html.style.scrollSnapType;
+    html.style.scrollSnapType = 'y proximity';
+
     return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('scroll', onScroll);
+      html.style.scrollSnapType = prevSnap;
+      cleanupWheelAudio();
     };
   }, []);
 
-  // Return cleanly to top of chapter headline on mobile/scrollable scenes when turning the wheel
-  useEffect(() => {
-    if (window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      setIsMobileScrolled(false);
-    }
-  }, [chapterIndex]);
-
+  // Metadata + initial scroll reset
   useEffect(() => {
     const prevTitle = document.title;
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -86,34 +90,141 @@ export const TheWheel: React.FC = () => {
     if (metaDesc) {
       metaDesc.setAttribute(
         'content',
-        'The Wheel — an interactive six-chapter documentary on adaptation and web craftsmanship by SD Web Studio.'
+        'The Wheel — Sundar’s five-scene interactive story on growth, resilience, and engineering.'
       );
     }
 
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return () => {
       document.title = prevTitle;
       if (metaDesc && prevDesc) metaDesc.setAttribute('content', prevDesc);
     };
   }, []);
 
-  const goToChapter = useCallback((nextIdx: number) => {
-    setChapterIndex((current) => {
-      const clamped = Math.max(0, Math.min(wheelChapters.length - 1, nextIdx));
-      return clamped === current ? current : clamped;
-    });
+  // Resize capability adaptation + natural native scroll progression with deadband hysteresis
+  useEffect(() => {
+    let rafId = 0;
+    let settleTimer = 0;
+
+    const evaluateActiveSceneFromScroll = () => {
+      rafId = 0;
+      const vh = Math.max(window.innerHeight, 360);
+      const viewportCenter = vh * 0.5;
+      const currentIdx = activeIndexRef.current;
+
+      // Mobile guard: fade fixed wheel cleanly if user scrolls inside a mobile scene
+      const activeSection = sectionRefs.current[currentIdx];
+      if (activeSection) {
+        const activeRect = activeSection.getBoundingClientRect();
+        setIsMobileScrolledInsideScene(activeRect.top < -24 && activeRect.bottom > vh * 0.4);
+      }
+
+      const now = performance.now();
+      const progLock = programmaticScrollRef.current;
+      if (progLock) {
+        if (now > progLock.until) {
+          programmaticScrollRef.current = null;
+        } else {
+          const targetEl = sectionRefs.current[progLock.targetIdx];
+          if (targetEl) {
+            const tr = targetEl.getBoundingClientRect();
+            const targetCenter = tr.top + tr.height * 0.5;
+            if (Math.abs(targetCenter - viewportCenter) < vh * 0.14) {
+              programmaticScrollRef.current = null;
+            }
+          }
+          return;
+        }
+      }
+
+      let bestIdx = currentIdx;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < sectionRefs.current.length; i++) {
+        const el = sectionRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const mid = rect.top + rect.height * 0.5;
+        const dist = Math.abs(mid - viewportCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx === currentIdx) return;
+
+      // Schmitt-trigger hysteresis: candidate must convincingly dominate the current scene
+      // AND obey minimum dwell spacing so single gestures never flicker or double-trigger.
+      const currentEl = sectionRefs.current[currentIdx];
+      const candidateEl = sectionRefs.current[bestIdx];
+      if (!currentEl || !candidateEl) return;
+
+      const curRect = currentEl.getBoundingClientRect();
+      const candRect = candidateEl.getBoundingClientRect();
+      const curDist = Math.abs(curRect.top + curRect.height * 0.5 - viewportCenter);
+      const candDist = Math.abs(candRect.top + candRect.height * 0.5 - viewportCenter);
+
+      const hysteresisPx = vh * 0.11;
+      const candCenterRatio =
+        candRect.top <= viewportCenter && candRect.bottom >= viewportCenter;
+
+      if (candCenterRatio && curDist - candDist > hysteresisPx && now - lastCommitTsRef.current > 220) {
+        lastCommitTsRef.current = now;
+        setChapterIndex(bestIdx);
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(evaluateActiveSceneFromScroll);
+      }
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(evaluateActiveSceneFromScroll, 140);
+    };
+
+    const onResize = () => {
+      setCapabilities(evaluateRenderCapabilities(window.innerWidth));
+      onScroll();
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    evaluateActiveSceneFromScroll();
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
-  const handleTurnNext = useCallback(() => {
-    setChapterIndex((current) =>
-      current < wheelChapters.length - 1 ? current + 1 : 0
-    );
-  }, []);
+  // Scroll smoothly to target scene when visitor uses tiny progress indicator or arrow keys
+  const navigateToScene = useCallback(
+    (targetIdx: number) => {
+      const clamped = Math.max(0, Math.min(wheelChapters.length - 1, targetIdx));
+      if (clamped === activeIndexRef.current) return;
 
-  const handleTurnPrev = useCallback(() => {
-    setChapterIndex((current) => (current > 0 ? current - 1 : current));
-  }, []);
+      lastCommitTsRef.current = performance.now();
+      programmaticScrollRef.current = {
+        targetIdx: clamped,
+        until: performance.now() + 1100,
+      };
+      setChapterIndex(clamped);
 
+      const el = sectionRefs.current[clamped];
+      if (el) {
+        el.scrollIntoView({
+          behavior: capabilities.prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+    },
+    [capabilities.prefersReducedMotion]
+  );
+
+  // Silent keyboard navigation fallback (no visible keyboard instruction text)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
@@ -121,63 +232,56 @@ export const TheWheel: React.FC = () => {
       }
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        handleTurnNext();
+        navigateToScene(activeIndexRef.current + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        handleTurnPrev();
+        navigateToScene(activeIndexRef.current - 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleTurnNext, handleTurnPrev]);
+  }, [navigateToScene]);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  };
+  const handleToggleAudio = useCallback(() => {
+    setAudioEnabled((prev) => {
+      const next = !prev;
+      void setWheelAudioEnabled(next);
+      return next;
+    });
+  }, []);
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStartRef.current || e.changedTouches.length !== 1) return;
-    const dx = touchStartRef.current.x - e.changedTouches[0].clientX;
-    const dy = touchStartRef.current.y - e.changedTouches[0].clientY;
-    touchStartRef.current = null;
-
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.9) {
-      if (dx > 0) handleTurnNext();
-      else handleTurnPrev();
-    }
-  };
-
+  // Play real wheel turn SFX only once per committed mechanical rotation (never on initial mount/idle)
   const handleTurnStart = useCallback(() => {
-    playWheelTurnSound(!audioEnabled);
-  }, [audioEnabled]);
+    if (isFirstChapterEffectRef.current) {
+      isFirstChapterEffectRef.current = false;
+      return;
+    }
+    if (audioEnabledRef.current) {
+      void playWheelTurnSound(false);
+    }
+  }, []);
 
-  const handleTurnComplete = useCallback(() => {
-    playWheelLockSound(!audioEnabled);
-  }, [audioEnabled]);
+  // Release first-mount SFX guard after initial commit so first scroll triggers SFX when enabled
+  useEffect(() => {
+    isFirstChapterEffectRef.current = false;
+  }, []);
 
   const desktopScrimGradient = (() => {
     const base = atmosphere.bgBase;
     if (atmosphere.quietScrimDirection === 'left') {
-      return `linear-gradient(90deg, ${base}eb 0%, ${base}b3 46%, transparent 80%)`;
+      return `linear-gradient(90deg, ${base}ef 0%, ${base}b8 48%, transparent 82%)`;
     }
     if (atmosphere.quietScrimDirection === 'right') {
-      return `linear-gradient(270deg, ${base}eb 0%, ${base}b3 46%, transparent 80%)`;
+      return `linear-gradient(270deg, ${base}ef 0%, ${base}b8 48%, transparent 82%)`;
     }
-    if (atmosphere.quietScrimDirection === 'top-left') {
-      // Protect top-left chapter typography & lower cards while keeping upper-right wheel completely open
-      return `radial-gradient(ellipse 46% 42% at 75% 24%, transparent 0%, transparent 46%, ${base}cc 82%, ${base}f0 100%)`;
-    }
-    return `linear-gradient(to top, ${base}f2 10%, ${base}99 48%, transparent 84%)`;
+    return `linear-gradient(to top, ${base}f4 12%, ${base}99 52%, transparent 86%)`;
   })();
 
   const progressFraction = ((chapterIndex + 1) / wheelChapters.length) * 100;
 
   return (
     <div
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className="min-h-[100dvh] flex flex-col relative overflow-x-clip font-satoshi transition-colors duration-700"
+      className="min-h-screen flex flex-col relative overflow-x-clip font-satoshi transition-colors duration-700"
       style={{
         backgroundColor: atmosphere.bgBase,
         color: WHEEL_PALETTE.warmIvory,
@@ -192,28 +296,47 @@ export const TheWheel: React.FC = () => {
         aria-hidden="true"
       />
 
-      {/* Chapter 01 Subtle Distant Mist Image */}
-      {atmosphere.ambientImage && (
-        <div
-          className="fixed inset-0 pointer-events-none z-0 opacity-[0.14] transition-opacity duration-700"
-          style={{
-            WebkitMaskImage:
-              'radial-gradient(ellipse 56% 52% at 22% 28%, rgba(0,0,0,1) 0%, transparent 74%)',
-            maskImage:
-              'radial-gradient(ellipse 56% 52% at 22% 28%, rgba(0,0,0,1) 0%, transparent 74%)',
-          }}
-          aria-hidden="true"
-        >
-          <img
-            src={atmosphere.ambientImage.src}
-            alt=""
-            loading="lazy"
-            className={`w-full h-full object-cover ${atmosphere.ambientImage.positionClass}`}
-          />
-        </div>
-      )}
+      {/* Configurable Subtle Background Artwork Slots (Scenes 00 & 02) */}
+      {activeChapter.backgroundArtwork?.available &&
+        !failedArtSlots[activeChapter.backgroundArtwork.slotPath] && (
+          <div
+            key={activeChapter.backgroundArtwork.slotPath}
+            data-testid={`wheel-artwork-${activeChapter.number}`}
+            className={`fixed inset-0 pointer-events-none z-[1] transition-opacity duration-700 ${
+              activeChapter.backgroundArtwork.variant === 'portrait'
+                ? 'opacity-[0.17]'
+                : 'opacity-[0.15]'
+            }`}
+            style={{
+              WebkitMaskImage:
+                activeChapter.backgroundArtwork.variant === 'portrait'
+                  ? 'radial-gradient(ellipse 52% 66% at 62% 48%, rgba(0,0,0,1) 0%, transparent 72%)'
+                  : 'radial-gradient(ellipse 58% 68% at 58% 36%, rgba(0,0,0,1) 0%, transparent 74%)',
+              maskImage:
+                activeChapter.backgroundArtwork.variant === 'portrait'
+                  ? 'radial-gradient(ellipse 52% 66% at 62% 48%, rgba(0,0,0,1) 0%, transparent 72%)'
+                  : 'radial-gradient(ellipse 58% 68% at 58% 36%, rgba(0,0,0,1) 0%, transparent 74%)',
+            }}
+            aria-hidden="true"
+          >
+            <img
+              src={activeChapter.backgroundArtwork.slotPath}
+              alt={activeChapter.backgroundArtwork.alt}
+              loading="lazy"
+              onError={() => {
+                const slot = activeChapter.backgroundArtwork?.slotPath;
+                if (slot) setFailedArtSlots((prev) => ({ ...prev, [slot]: true }));
+              }}
+              className={`w-full h-full object-cover ${
+                activeChapter.backgroundArtwork.variant === 'portrait'
+                  ? 'object-[50%_22%] grayscale-[35%] contrast-[1.08] brightness-[0.82]'
+                  : 'object-[50%_20%] grayscale-[25%] contrast-[1.14] brightness-[0.76]'
+              }`}
+            />
+          </div>
+        )}
 
-      {/* Chapter 05 Controlled Horizon */}
+      {/* Scene 04 Controlled Golden Horizon */}
       {atmosphere.horizonGlow && (
         <div
           className="fixed inset-x-0 bottom-0 h-[32vh] pointer-events-none z-0 transition-opacity duration-700"
@@ -224,7 +347,7 @@ export const TheWheel: React.FC = () => {
         </div>
       )}
 
-      {/* Single Demand-Rendered R3F 3D Wheel Stage */}
+      {/* Demand-Rendered 3D Wheel Stage */}
       <WebGLErrorBoundary
         fallback={
           <div
@@ -243,15 +366,13 @@ export const TheWheel: React.FC = () => {
           chapter={activeChapter}
           capabilities={capabilities}
           phase={phase}
-          highlighted={wheelHighlighted}
-          mobileScrolledFade={isMobileScrolled}
+          mobileScrolledFade={isMobileScrolledInsideScene}
           onPhaseChange={setPhase}
           onTurnStart={handleTurnStart}
-          onTurnComplete={handleTurnComplete}
         />
       </WebGLErrorBoundary>
 
-      {/* Quiet Contrast Scrims */}
+      {/* Quiet Contrast Scrims protecting story readability */}
       <div
         className="fixed inset-0 pointer-events-none z-[15] hidden md:block transition-all duration-700"
         style={{ background: desktopScrimGradient }}
@@ -260,12 +381,12 @@ export const TheWheel: React.FC = () => {
       <div
         className="fixed inset-0 pointer-events-none z-[15] md:hidden transition-all duration-700"
         style={{
-          background: `linear-gradient(to bottom, transparent 0%, transparent 172px, ${atmosphere.bgBase}db 218px, ${atmosphere.bgBase}f7 290px)`,
+          background: `linear-gradient(to bottom, transparent 0%, transparent 168px, ${atmosphere.bgBase}de 212px, ${atmosphere.bgBase}f7 288px)`,
         }}
         aria-hidden="true"
       />
 
-      {/* Safe-area-aware Minimal Top Bar */}
+      {/* Safe-Area Minimal Header Bar */}
       <header className="fixed top-0 inset-x-0 z-30 pt-[env(safe-area-inset-top)] px-5 sm:px-8 md:px-12 h-14 flex items-center justify-between">
         <Link
           to="/"
@@ -286,116 +407,97 @@ export const TheWheel: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setAudioEnabled((prev) => !prev)}
+          data-testid="wheel-audio-toggle"
+          onClick={handleToggleAudio}
           aria-pressed={audioEnabled}
-          aria-label={audioEnabled ? 'Disable mechanical audio' : 'Enable mechanical audio'}
-          className="inline-flex items-center gap-1.5 min-h-[44px] pl-2 font-ibm-mono text-[11px] tracking-[0.12em] uppercase transition-colors hover:text-[#F4F1EA]"
+          aria-label={audioEnabled ? 'Mute sound and ambient music' : 'Enable sound and ambient music'}
+          className="inline-flex items-center gap-2 min-h-[44px] pl-2 font-ibm-mono text-[11px] uppercase tracking-[0.14em] transition-colors"
           style={{
             color: audioEnabled ? WHEEL_PALETTE.antiqueBrass : WHEEL_PALETTE.secondaryText,
           }}
         >
-          {audioEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          <span className="hidden sm:inline">{audioEnabled ? 'Sound On' : 'Sound Off'}</span>
+          {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+          <span>{audioEnabled ? 'Sound On' : 'Audio'}</span>
         </button>
       </header>
 
       <div className="sr-only" aria-live="polite">
-        {`Chapter ${activeChapter.number} of 05: ${activeChapter.headlinePlain}`}
+        {`Scene ${activeChapter.number} of 0${wheelChapters.length - 1}: ${activeChapter.headlinePlain}`}
       </div>
 
-      {/* Foreground Narrative + Safe-Area Bottom Navigation */}
-      <main className="relative z-20 flex-1 flex flex-col">
-        <ChapterView
-          chapter={activeChapter}
-          phase={phase}
-          prefersReducedMotion={capabilities.prefersReducedMotion}
-        />
+      {/* Native Vertical Scroll Scenes (No Scroll Hijacking & No Visible Turn Button) */}
+      <main className="relative z-20 flex-1 w-full">
+        {wheelChapters.map((chap, idx) => (
+          <section
+            key={chap.number}
+            id={`scene-${chap.number}`}
+            ref={(el) => {
+              sectionRefs.current[idx] = el;
+            }}
+            data-scene-index={idx}
+            aria-labelledby={`wheel-scene-headline-${chap.number}`}
+            className="min-h-[100dvh] w-full flex flex-col snap-start"
+          >
+            <ChapterView
+              chapter={chap}
+              isCurrent={idx === chapterIndex}
+              prefersReducedMotion={capabilities.prefersReducedMotion}
+            />
+          </section>
+        ))}
+      </main>
 
-        <footer className="relative z-20 w-full max-w-[1320px] mx-auto px-5 sm:px-8 md:px-12 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          {/* Interactive Controls with Subtle Highlight & Underline Micro-Interactions */}
-          <div className="flex items-center gap-6">
-            {chapterIndex > 0 && (
-              <button
-                type="button"
-                onClick={handleTurnPrev}
-                aria-label="Return to previous chapter"
-                className="group inline-flex items-center gap-1.5 min-h-[44px] pr-2 font-satoshi text-sm hover:text-[#F4F1EA] transition-colors"
-                style={{ color: WHEEL_PALETTE.secondaryText }}
-              >
-                <ChevronLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
-                <span>Previous</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleTurnNext}
-              onMouseEnter={() => setWheelHighlighted(true)}
-              onMouseLeave={() => setWheelHighlighted(false)}
-              onFocus={() => setWheelHighlighted(true)}
-              onBlur={() => setWheelHighlighted(false)}
-              className="group inline-flex items-center gap-2 min-h-[44px] font-satoshi text-[15px] font-medium border-b border-[#C5A46B]/80 hover:border-[#F4F1EA] pb-0.5 transition-colors duration-300"
-              style={{ color: WHEEL_PALETTE.warmIvory }}
+      {/* Tiny Unobtrusive Fixed Chapter Progress Indicator with Bottom Contrast Fade */}
+      <nav
+        aria-label="Story scenes progress"
+        className="fixed bottom-0 inset-x-0 z-30 pointer-events-none pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-5 px-5 sm:px-8 md:px-12"
+        style={{
+          background: `linear-gradient(to top, ${atmosphere.bgBase}f2 45%, ${atmosphere.bgBase}99 78%, transparent 100%)`,
+        }}
+      >
+        <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 pointer-events-auto min-w-0">
+            <span
+              data-testid="scene-progress-label"
+              className="font-ibm-mono text-[10.5px] sm:text-[11px] tracking-[0.12em] uppercase whitespace-nowrap"
+              style={{ color: WHEEL_PALETTE.secondaryText }}
             >
-              <span>
-                {chapterIndex < wheelChapters.length - 1
-                  ? 'Turn the wheel →'
-                  : 'Turn again →'}
-              </span>
-            </button>
+              {activeChapter.number} / 0{wheelChapters.length - 1} · {activeChapter.shortLabel}
+            </span>
+
+            <div className="hidden xs:block sm:block w-12 sm:w-16 h-[2px] bg-[#CBD1D9]/20 overflow-hidden" aria-hidden="true">
+              <div
+                className="h-full bg-[#C5A46B] transition-all duration-500 ease-out"
+                style={{ width: `${progressFraction}%` }}
+              />
+            </div>
           </div>
 
-          {/* Smooth Animated Chapter Progress Track */}
-          <nav
-            aria-label="Chapters"
-            className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5"
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className="font-ibm-mono text-[11px] tracking-[0.14em] uppercase"
-                style={{ color: WHEEL_PALETTE.secondaryText }}
-              >
-                {activeChapter.number} / 0{wheelChapters.length - 1} · {activeChapter.shortLabel}
-              </span>
-
-              {/* Continuous progress rail animation */}
-              <div
-                className="w-16 h-[2px] bg-[#CBD1D9]/20 overflow-hidden"
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full bg-[#C5A46B] transition-all duration-500 ease-out"
-                  style={{ width: `${progressFraction}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {wheelChapters.map((chap, idx) => {
-                const isCurrent = idx === chapterIndex;
-                return (
-                  <button
-                    key={chap.index}
-                    type="button"
-                    onClick={() => goToChapter(idx)}
-                    aria-label={`Chapter ${chap.number}: ${chap.headlinePlain}`}
-                    aria-current={isCurrent ? 'step' : undefined}
-                    className="min-h-[44px] min-w-[24px] flex items-center justify-center group"
-                  >
-                    <span
-                      className={`block transition-all duration-300 ${
-                        isCurrent
-                          ? 'w-6 h-[3px] bg-[#C5A46B]'
-                          : 'w-2.5 h-[2px] bg-[#CBD1D9]/45 group-hover:bg-[#F4F1EA]'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-        </footer>
-      </main>
+          <div className="flex items-center gap-0.5 sm:gap-1 pointer-events-auto shrink-0">
+            {wheelChapters.map((chap, idx) => {
+              const isCurrent = idx === chapterIndex;
+              return (
+                <button
+                  key={chap.index}
+                  type="button"
+                  onClick={() => navigateToScene(idx)}
+                  aria-label={`Scene ${chap.number}: ${chap.headlinePlain}`}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className="min-h-[40px] min-w-[18px] sm:min-w-[20px] flex items-center justify-center group"
+                >
+                  <span
+                    className={`block transition-all duration-300 ${
+                      isCurrent
+                        ? 'w-5 h-[2.5px] bg-[#C5A46B]'
+                        : 'w-2 h-[1.5px] bg-[#CBD1D9]/45 group-hover:bg-[#F4F1EA]'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
     </div>
   );
 };

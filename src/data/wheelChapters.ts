@@ -1,18 +1,7 @@
-export const WHEEL_PALETTE = {
-  deepShadow: '#080B10',
-  deepNavyCharcoal: '#0D131A',
-  coolSlate: '#243242',
-  antiqueBrass: '#C5A46B',
-  warmIvory: '#F4F1EA',
-  secondaryText: '#CBD1D9',
-} as const;
-
 export type ChapterTextZone =
   | 'bottom-left'
   | 'center-right'
   | 'upper-left-lead'
-  | 'project-showcase'
-  | 'bottom-right'
   | 'lower-center';
 
 export interface HeadlineSegment {
@@ -22,6 +11,20 @@ export interface HeadlineSegment {
   oversized?: boolean;
   breakBefore?: boolean;
   indentClass?: string;
+}
+
+export interface CraftGroup {
+  label: string;
+  items: string[];
+}
+
+export interface BackgroundArtworkSlot {
+  /** Configurable public path where the user asset belongs */
+  slotPath: string;
+  /** Compile/build-time check so missing local assets never emit console 404 errors */
+  available: boolean;
+  alt: string;
+  variant: 'portrait' | 'mahoraga';
 }
 
 export interface WheelRestingPose {
@@ -41,24 +44,7 @@ export interface WheelSceneAtmosphere {
   keyLightHex: string;
   rimLightHex: string;
   sweepLightHex: string;
-  quietScrimDirection: 'left' | 'right' | 'center' | 'top-left';
-  ambientImage?: {
-    src: string;
-    alt: string;
-    positionClass: string;
-  };
-}
-
-export interface WheelProjectEntry {
-  id: string;
-  number: string;
-  title: string;
-  status: 'Live' | 'In Progress' | 'Archived Unreal Engine Prototype';
-  description: string;
-  image: string;
-  imageAlt: string;
-  url?: string;
-  linkLabel?: string;
+  quietScrimDirection: 'left' | 'right' | 'center';
 }
 
 export interface WheelChapter {
@@ -68,42 +54,67 @@ export interface WheelChapter {
   shortLabel: string;
   headlinePlain: string;
   headlineSegments: HeadlineSegment[];
+  centerpieceNumeral?: string;
+  centralPhrase?: string;
   paragraphs: string[];
-  craftGroups?: {
-    label: string;
-    items: string[];
-  }[];
-  projectsShowcase?: WheelProjectEntry[];
+  closingQuote?: string;
+  personalLines?: string[];
+  finalStatement?: string[];
+  craftGroups?: CraftGroup[];
   actionLinks?: {
     label: string;
     href: string;
     external?: boolean;
   }[];
+  backgroundArtwork?: BackgroundArtworkSlot;
   textZone: ChapterTextZone;
   restingPose: WheelRestingPose;
   atmosphere: WheelSceneAtmosphere;
 }
 
+export const WHEEL_PALETTE = {
+  deepInk: '#0D131A',
+  slate: '#1A2532',
+  antiqueBrass: '#C5A46B',
+  warmIvory: '#F4F1EA',
+  secondaryText: '#CBD1D9',
+  mutedMeta: '#9CA6B2',
+  deepShadow: '#080B10',
+} as const;
+
 export const wheelChapters: WheelChapter[] = [
   {
     index: 0,
     number: '00',
-    kicker: 'Origin',
-    shortLabel: 'Origin',
-    headlinePlain: 'Not a straight line.',
+    kicker: 'Introduction',
+    shortLabel: 'Sundar',
+    headlinePlain: "Hi. I'm Sundar.",
     headlineSegments: [
-      { text: 'Not a ', tone: 'ivory' },
-      { text: 'straight', tone: 'brass', breakBefore: true, indentClass: 'sm:pl-8 md:pl-12', oversized: true },
-      { text: ' line.', tone: 'ivory' },
+      { text: "Hi. I'm ", tone: 'ivory' },
+      {
+        text: 'Sundar.',
+        tone: 'brass',
+        breakBefore: true,
+        indentClass: 'sm:pl-8 md:pl-12',
+        oversized: true,
+      },
     ],
     paragraphs: [
-      'Most software rarely starts from a finished blueprint. Before structured builds and shipped interfaces, there was quiet observation — taking things apart to see why they worked and how a rough idea could become reliable.',
-      'What stays constant across every experiment is a willingness to begin before every answer is visible.',
+      "I'm a student trying to become the best version of myself.",
+      'I create websites, web applications and games. I enjoy turning ideas into things that someone can actually use.',
+      "And honestly, that's pretty much me.",
     ],
+    closingQuote: "It's okay not to have everything figured out.",
+    backgroundArtwork: {
+      slotPath: '/images/sundar-linkedin-pfp.webp',
+      available: __WHEEL_OPTIONAL_IMAGES__.sundarPortrait,
+      alt: 'Soft background portrait of Sundar',
+      variant: 'portrait',
+    },
     textZone: 'bottom-left',
     restingPose: {
-      x: 2.4,
-      y: 0.72,
+      x: 2.38,
+      y: 0.65,
       z: 11.8,
       scale: 0.54,
       rx: 0.14,
@@ -122,77 +133,86 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 1,
     number: '01',
-    kicker: 'Redirection',
-    shortLabel: 'Redirection',
-    headlinePlain: 'The chapter that changed direction.',
+    kicker: 'The Maths Chapter',
+    shortLabel: '35 Marks',
+    centerpieceNumeral: '35',
+    headlinePlain: '35 Marks. One pass. Still here.',
     headlineSegments: [
-      { text: 'The chapter that', tone: 'slate-light' },
-      { text: 'changed ', tone: 'ivory', breakBefore: true },
-      { text: 'direction.', tone: 'brass', oversized: true },
+      { text: '35 Marks.', tone: 'brass', oversized: true },
+      { text: ' One pass.', tone: 'ivory', breakBefore: true },
+      { text: ' Still here.', tone: 'slate-light' },
     ],
     paragraphs: [
-      'A single unexpected year interrupted expected momentum and forced a more honest reassessment of pace, priorities, and intent.',
-      'Moving forward meant trading noise for steady work — returning to the fundamentals, building tangible systems, and letting consistency quietly reshape the path ahead.',
+      'Maths was never my strength.',
+      'In my 11th-standard public exam, I scored 35 — just enough to pass.',
+      "I know someone's goodwill helped me cross that line.",
+      'Had I failed, perhaps my perception of what was possible for me would have changed.',
+      'But I made it through.',
+      "The hardest part wasn't the number. It was everything I thought that number could decide.",
+    ],
+    closingQuote: 'The harder the fall, the longer the rise.',
+    personalLines: [
+      'Just a normal guy with an insane amount of delusion that everything will work out.',
+      'Always God, never luck.',
     ],
     textZone: 'center-right',
     restingPose: {
       x: -2.4,
-      y: 0.74,
+      y: 0.62,
       z: 11.8,
-      scale: 0.52,
+      scale: 0.5,
       rx: 0.1,
-      ry: 0.3,
+      ry: 0.28,
     },
     atmosphere: {
-      bgBase: '#121C27',
+      bgBase: '#111822',
       bgSecondary: '#080B10',
-      ambientGlow: 'rgba(92, 124, 156, 0.09)',
+      ambientGlow: 'rgba(92, 124, 156, 0.085)',
       keyLightHex: '#DCE4EC',
       rimLightHex: '#243242',
       sweepLightHex: '#C5A46B',
       quietScrimDirection: 'right',
-      ambientImage: {
-        src: '/projects/mourning-estate-lake.webp',
-        alt: '',
-        positionClass: 'left-0 top-0',
-      },
     },
   },
   {
     index: 2,
     number: '02',
-    kicker: 'Adaptation',
-    shortLabel: 'Adaptation',
-    headlinePlain: 'Learning never stops.',
+    kicker: 'The Dreamer',
+    shortLabel: 'Dreamer',
+    headlinePlain: 'Small dude. Big dreams.',
     headlineSegments: [
-      { text: 'Learning ', tone: 'ivory', oversized: true },
-      { text: 'never stops.', tone: 'brass', breakBefore: true, indentClass: 'sm:pl-6 md:pl-10' },
+      { text: 'Small dude.', tone: 'slate-light' },
+      {
+        text: 'Big dreams.',
+        tone: 'brass',
+        breakBefore: true,
+        indentClass: 'sm:pl-8 md:pl-12',
+        oversized: true,
+      },
     ],
     paragraphs: [
-      'The ability to adapt is not about knowing everything. It is about understanding what needs to change when the original approach stops working.',
-      'Unfamiliar runtimes and interfaces become manageable once treated as problems to test directly — inspecting documentation, debugging failure states, and refining until clarity holds.',
+      'I just wanted to create something useful. Something someone could use and genuinely benefit from.',
+      'I kept building, kept exploring, and somehow ended up here.',
     ],
-    craftGroups: [
-      {
-        label: 'Applied in Builds',
-        items: ['HTML', 'CSS', 'TypeScript', 'React', 'Tailwind CSS', 'Firebase', 'Vite', 'Git'],
-      },
-      {
-        label: 'Active Practice',
-        items: ['React Three Fiber', 'Three.js', 'Supabase', 'IndexedDB / Dexie', 'Unreal Engine', 'C++'],
-      },
-    ],
-    textZone: 'upper-left-lead',
+    closingQuote:
+      "You're scared because you don't know what's next. Once you do, the fear gets smaller.",
+    backgroundArtwork: {
+      slotPath: '/images/mahoraga-face.webp',
+      available: __WHEEL_OPTIONAL_IMAGES__.mahoragaFace,
+      alt: 'Atmospheric artwork for The Dreamer scene',
+      variant: 'mahoraga',
+    },
+    textZone: 'bottom-left',
     restingPose: {
       x: 2.38,
-      y: 0.25,
+      y: 0.45,
       z: 11.8,
       scale: 0.52,
-      rx: 0.16,
-      ry: -0.3,
+      rx: 0.14,
+      ry: -0.26,
     },
     atmosphere: {
-      bgBase: '#0E1716',
+      bgBase: '#0E1617',
       bgSecondary: '#080B10',
       ambientGlow: 'rgba(72, 108, 92, 0.08)',
       keyLightHex: '#E5DBBE',
@@ -204,156 +224,84 @@ export const wheelChapters: WheelChapter[] = [
   {
     index: 3,
     number: '03',
-    kicker: 'Selected Work',
-    shortLabel: 'Work',
-    headlinePlain: 'Ideas become real.',
+    kicker: "What I've Learned",
+    shortLabel: 'Learned',
+    headlinePlain: "Things I've picked up along the way.",
     headlineSegments: [
-      { text: 'Ideas ', tone: 'ivory' },
-      { text: 'become ', tone: 'slate-light' },
-      { text: 'real.', tone: 'brass', oversized: true },
+      { text: "Things I've ", tone: 'ivory' },
+      { text: 'picked up', tone: 'brass', breakBefore: true, oversized: true },
+      { text: ' along the way.', tone: 'slate-light' },
     ],
     paragraphs: [
-      'Real constraints turn abstract concepts into durable interfaces — spanning client catalogs, customer ordering apps, retail billing tools, active studio commissions and archived prototypes.',
+      'I never wanted to collect technology names just to put them on a website.',
+      'I wanted to understand how things worked, experiment with them and use what I learned to build something real.',
     ],
-    projectsShowcase: [
+    craftGroups: [
       {
-        id: 'moonovenloops',
-        number: '01',
-        title: 'Moonovenloops',
-        status: 'Live',
-        description:
-          'An editorial online product catalog for handmade crochet items (Moonwoven Loops), pairing categorized browsing with wishlisting and WhatsApp order enquiries.',
-        image: '/projects/moonwoven.png',
-        imageAlt: 'Moonovenloops live handmade crochet product catalog',
-        url: 'https://moonwoven-loops-catlog.pages.dev/',
-        linkLabel: 'Visit Live Site',
+        label: 'Web',
+        items: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'React', 'Tailwind CSS', 'Vite'],
       },
       {
-        id: 'raakky-chicken-app-b',
-        number: '02',
-        title: 'Raakky Chicken App B',
-        status: 'Live',
-        description:
-          'Mobile-first online ordering application built for local fresh meat discovery, product categories, weight options, Firebase authentication and checkout.',
-        image: '/projects/raakky-app.png',
-        imageAlt: 'Raakky Chicken App B mobile ordering storefront',
-        url: 'https://raakky-app-b.pages.dev',
-        linkLabel: 'Visit Live App',
+        label: 'Backend and Data',
+        items: ['Firebase', 'Supabase', 'PostgreSQL fundamentals'],
       },
       {
-        id: 'sd-pos',
-        number: '03',
-        title: 'SD POS',
-        status: 'Live',
-        description:
-          'Installable retail point-of-sale and billing system engineered for store counter workflows, bilingual item lookup, offline persistence and PDF billing.',
-        image: '/projects/sd-pos.png',
-        imageAlt: 'SD POS v2.0 Sri Murugan Store portal',
-        url: 'https://sd-pos-seven.vercel.app/',
-        linkLabel: 'Visit Live App',
-      },
-      {
-        id: 'oxygenfilms',
-        number: '04',
-        title: 'OxygenFilms',
-        status: 'In Progress',
-        description:
-          'Wedding photography and cinematography portfolio under active development for a Coimbatore studio, combining full-bleed imagery with collection galleries.',
-        image: '/projects/oxygenfilms.png',
-        imageAlt: 'OxygenFilms photography showcase preview under development',
-        url: 'https://oxygen-films.vercel.app/',
-        linkLabel: 'Preview Build',
-      },
-      {
-        id: 'mourning-estate',
-        number: '05',
-        title: 'Mourning Estate',
-        status: 'Archived Unreal Engine Prototype',
-        description:
-          'An earlier first-person Unreal Engine experiment exploring misty outdoor terrain and a custom pause menu interface. No playable build remains.',
-        image: '/projects/mourning-estate-lake.webp',
-        imageAlt: 'Mourning Estate archived Unreal Engine misty lake environment study',
+        label: 'Tools and Experiments',
+        items: ['Git', 'GitHub', 'Unreal Engine', 'C++'],
       },
     ],
-    textZone: 'project-showcase',
+    textZone: 'upper-left-lead',
     restingPose: {
-      x: 2.65,
-      y: 1.56,
-      z: 12.1,
-      scale: 0.43,
-      rx: 0.14,
-      ry: -0.22,
+      x: 2.48,
+      y: 0.52,
+      z: 11.9,
+      scale: 0.49,
+      rx: 0.12,
+      ry: -0.24,
     },
     atmosphere: {
       bgBase: '#12151B',
       bgSecondary: '#080B10',
-      ambientGlow: 'rgba(197, 154, 96, 0.07)',
+      ambientGlow: 'rgba(197, 164, 107, 0.06)',
       keyLightHex: '#EADDC4',
       rimLightHex: '#333844',
       sweepLightHex: '#D8B77C',
-      quietScrimDirection: 'top-left',
+      quietScrimDirection: 'left',
     },
   },
   {
     index: 4,
     number: '04',
-    kicker: 'Practice',
-    shortLabel: 'Practice',
-    headlinePlain: 'Adaptation is a practice.',
+    kicker: 'Still Evolving',
+    shortLabel: 'Evolving',
+    headlinePlain: 'Still learning. Still evolving.',
     headlineSegments: [
-      { text: 'Adaptation', tone: 'ivory', oversized: true },
-      { text: 'is a practice.', tone: 'brass', breakBefore: true, indentClass: 'sm:pl-8 md:pl-12' },
+      { text: 'Still learning.', tone: 'ivory' },
+      { text: 'Still evolving.', tone: 'brass', breakBefore: true, oversized: true },
     ],
+    centralPhrase: 'ADAPT OR DIE.',
     paragraphs: [
-      'Craft matures in quiet revisions. Frame budgets expose unnecessary render loops; narrow mobile screens reveal wherever visual hierarchy depended on excess space.',
-      'What survives real testing grows sharper and lighter. Everything extraneous gets edited out.',
+      'I might not be the smartest, the coolest or the bravest person in the room.',
+      'But I can keep learning.',
+      'I can keep building.',
+      'And I will find a way to make it possible.',
     ],
-    textZone: 'bottom-right',
-    restingPose: {
-      x: -2.35,
-      y: 0.35,
-      z: 11.8,
-      scale: 0.52,
-      rx: 0.08,
-      ry: 0.26,
-    },
-    atmosphere: {
-      bgBase: '#111523',
-      bgSecondary: '#080B10',
-      ambientGlow: 'rgba(104, 114, 174, 0.08)',
-      keyLightHex: '#E7E4DC',
-      rimLightHex: '#2E3454',
-      sweepLightHex: '#C5A46B',
-      quietScrimDirection: 'right',
-    },
-  },
-  {
-    index: 5,
-    number: '05',
-    kicker: 'Continuation',
-    shortLabel: 'Horizon',
-    headlinePlain: 'Still becoming.',
-    headlineSegments: [
-      { text: 'Still ', tone: 'ivory' },
-      { text: 'becoming.', tone: 'brass', oversized: true },
-    ],
-    paragraphs: [
-      'What exists so far is only the current turning of a longer discipline — continuing to study deeper systems, build thoughtful web experiences, and collaborate on work that holds up.',
-    ],
+    closingQuote: 'Every dog has its day.',
+    finalStatement: ['THE WHEEL TURNS.', 'I KEEP BECOMING.'],
     actionLinks: [
       { label: 'GitHub', href: 'https://github.com/sundar-codes', external: true },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/sundar-codes', external: true },
       { label: 'Email', href: 'mailto:sundaresan.codes@gmail.com' },
       { label: 'Back to Studio', href: '/' },
     ],
-    textZone: 'lower-center',
+    textZone: 'upper-left-lead',
     restingPose: {
-      x: 0,
-      y: 1.56,
-      z: 12.0,
-      scale: 0.46,
-      rx: 0.06,
-      ry: -0.06,
+      x: 2.36,
+      y: 0.36,
+      z: 11.9,
+      scale: 0.51,
+      rx: 0.08,
+      ry: -0.18,
     },
     atmosphere: {
       bgBase: '#0B1016',
@@ -364,7 +312,7 @@ export const wheelChapters: WheelChapter[] = [
       keyLightHex: '#F3DFB4',
       rimLightHex: '#243242',
       sweepLightHex: '#DFBE7E',
-      quietScrimDirection: 'center',
+      quietScrimDirection: 'left',
     },
   },
 ];
